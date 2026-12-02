@@ -1,0 +1,70 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">Eval lab</h1>
+  <form method="get" action="/eval" class="d-flex gap-2 align-items-end">
+    <div>{{project_field}}</div>
+    <button class="btn btn-outline-primary" type="submit">Open</button>
+  </form>
+</div>
+
+<div class="row">
+  <div class="col-lg-7">
+    <div class="card shadow mb-4">
+      <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Golden questions</h6></div>
+      <div class="card-body">
+        {{questions}}
+        <!--cb:if eval.run--><hr>
+        <form method="post" action="/eval/questions" class="row g-2">
+          <input type="hidden" name="project" value="{{project}}">
+          <div class="col-12">
+            <label class="form-label" for="question">Question</label>
+            <input class="form-control" id="question" name="question" maxlength="1000" required
+              placeholder="Which database stores orders?">
+          </div>
+          <div class="col-md-5">
+            <label class="form-label" for="expected_memory_ids">Expected memory ids</label>
+            <input class="form-control" id="expected_memory_ids" name="expected_memory_ids" placeholder="12, 40">
+          </div>
+          <div class="col-md-4">
+            <label class="form-label" for="tags">Tags</label>
+            <input class="form-control" id="tags" name="tags" placeholder="db, api">
+          </div>
+          <div class="col-md-3 d-flex align-items-end">
+            <div class="form-check">
+              <input class="form-check-input" type="checkbox" id="expect_unknown" name="expect_unknown" value="1">
+              <label class="form-check-label" for="expect_unknown">Expect "I don't know"</label>
+            </div>
+          </div>
+          <div class="col-12"><button class="btn btn-primary" type="submit">Add question</button></div>
+        </form><!--cb:else--><p class="small text-muted mt-3 mb-0 cb-eval-locked"><i class="fas fa-lock me-1" aria-hidden="true"></i>Adding questions needs Editor on this project.</p><!--cb:endif-->
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card shadow mb-4">
+      <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Run</h6></div>
+      <div class="card-body">
+        <p class="small text-muted">Runs every golden question through search and stores retrieval + lifecycle metrics.
+          Compare rankers before changing ranking weights. CLI gate: <code>scripts/run_eval.py --fail-under recall5=0.7</code>.</p>
+        <!--cb:if eval.run--><form method="post" action="/eval/run" class="d-flex gap-2 align-items-end">
+          <input type="hidden" name="project" value="{{project}}">
+          <div>
+            <label class="form-label" for="ranker">Ranker</label>
+            <select class="form-select" id="ranker" name="ranker">
+              <option value="rrf">rrf</option>
+              <option value="legacy">legacy</option>
+              <option value="both">both (compare)</option>
+            </select>
+          </div>
+          <button class="btn btn-success" type="submit">Run eval</button>
+        </form><!--cb:else--><p class="small text-muted cb-eval-locked"><i class="fas fa-lock me-1" aria-hidden="true"></i>Running eval needs Editor on this project.</p><!--cb:endif-->
+        <hr>
+        {{weekly}}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow mb-4">
+  <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Runs</h6></div>
+  <div class="card-body">{{runs}}</div>
+</div>

@@ -1,0 +1,70 @@
+[project]
+name = "centralbrain"
+version = "4.0.0"
+description = "CentralBrain — local-first project memory"
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.12"
+# Single version: this field and central_brain.__version__ must match
+# (enforced by tests/test_version.py). Runtime deps stay in requirements.txt.
+
+[project.optional-dependencies]
+dev = [
+    "ruff>=0.6",
+    "pytest>=8.0.0",
+    "pytest-asyncio>=0.24.0",
+    "mypy>=1.13",
+]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["central_brain", "code_indexer", "tests", "scripts"]
+extend-exclude = [".venv", ".venv-mac", ".venv-dev", "data", "Database", "*.sh", "*.ps1", "tools/g0-spike"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+# E501 is left ignored so Phase 0 does not force a repository-wide wrap.
+ignore = ["E501"]
+
+[tool.ruff.lint.per-file-ignores]
+# Scripts insert the repo root onto sys.path before importing the package.
+"scripts/*.py" = ["E402"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+# Pragmatic baseline: type-check a growing allowlist of modules that already
+# pass. The rest of the tree (notably the Database mixins) still has historical
+# annotation debt and is not in the gate yet. Missing third-party stubs are
+# ignored; untyped definitions are allowed.
+[tool.mypy]
+python_version = "3.12"
+files = [
+    "code_indexer",
+    "central_brain/web/ui_code.py",
+    "central_brain/__init__.py",
+    "central_brain/settings.py",
+    "central_brain/db/migrate.py",
+    "central_brain/db/backup.py",
+    "central_brain/db/firstrun.py",
+    "central_brain/rbac.py",
+    "central_brain/admin.py",
+    "central_brain/intelligence/abstention.py",
+    "central_brain/runtime/eval_schedule.py",
+    "central_brain/web/caps.py",
+    "central_brain/web/ui_admin.py",
+    "central_brain/llm/__init__.py",
+    "central_brain/llm/availability.py",
+    "central_brain/llm/provider.py",
+    "central_brain/embeddings/__init__.py",
+    "central_brain/embeddings/service.py",
+    "central_brain/embeddings/providers.py",
+]
+ignore_missing_imports = true
+follow_imports = "silent"
+check_untyped_defs = false
+disallow_untyped_defs = false
+warn_unused_ignores = false
+warn_return_any = false
+pretty = true

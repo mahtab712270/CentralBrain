@@ -1,0 +1,289 @@
+<link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">Search stats</h1>
+  <a href="/users" class="btn btn-sm btn-outline-secondary shadow-sm">Users</a>
+</div>
+<p class="text-muted mb-4">Super-admin view of memory search access logs and LLM token usage (MCP, UI, and API). Queries that look like secrets are stored as <code>[redacted]</code>. Raw prompts are never logged.</p>
+
+<div class="card shadow mb-4">
+  <div class="card-body">
+    <form method="get" action="/admin/search-stats" class="row g-2 align-items-end" id="stats-filter">
+      <div class="col-md-5">
+        {{project_field}}
+      </div>
+      <div class="col-md-3">
+        <label for="days" class="form-label">Range</label>
+        <select id="days" name="days" class="form-select">
+          {{days_options}}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button class="btn btn-primary w-100" type="submit">Load</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{stats_cards}}
+
+{{llm_cards}}
+
+<div class="row g-3 mb-4">
+  <div class="col-lg-6">
+    <div class="card shadow h-100">
+      <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Searches per day</h6></div>
+      <div class="card-body"><div class="chart-box-lg"><canvas id="chart-by-day"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow h-100">
+      <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">By mode</h6></div>
+      <div class="card-body"><div class="chart-box"><canvas id="chart-by-mode"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow h-100">
+      <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">By project</h6></div>
+      <div class="card-body"><div class="chart-box"><canvas id="chart-by-project"></canvas></div></div>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card shadow h-100">
+      <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">By source</h6></div>
+      <div class="card-body"><div class="chart-box"><canvas id="chart-by-source"></canvas></div></div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow mb-4">
+  <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Top queries</h6></div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table id="top-queries-table" class="table table-sm table-hover align-middle w-100">
+        <thead>
+          <tr>
+            <th>Query</th>
+            <th>Count</th>
+            <th>Avg hits</th>
+            <th>Last seen</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow mb-4">
+  <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Recent searches</h6></div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table id="recent-searches-table" class="table table-sm table-hover align-middle w-100">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>User</th>
+            <th>Project</th>
+            <th>Mode</th>
+            <th>Query</th>
+            <th>Hits</th>
+            <th>ms</th>
+            <th>Source</th>
+            <th>Error</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow mb-4">
+  <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Recent AI calls</h6></div>
+  <div class="card-body">
+    <div class="table-responsive">
+      <table id="llm-usage-table" class="table table-sm table-hover align-middle w-100">
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Purpose</th>
+            <th>Model</th>
+            <th>Project</th>
+            <th>User</th>
+            <th>Prompt</th>
+            <th>Completion</th>
+            <th>Total</th>
+            <th>ms</th>
+            <th>Status</th>
+            <th>Error</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script type="application/json" id="search-stats-data">{{stats_data_json}}</script>
+<script type="application/json" id="filter-days">{{filter_days}}</script>
+<script type="application/json" id="filter-project">{{filter_project}}</script>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const CHART_COLORS = [
+    "#0d6efd", "#198754", "#fd7e14", "#6f42c1", "#20c997",
+    "#0dcaf0", "#dc3545", "#6c757d", "#ffc107", "#adb5bd"
+  ];
+  const el = document.getElementById("search-stats-data");
+  let stats = {};
+  try { stats = JSON.parse(el ? el.textContent : "{}"); } catch (e) { stats = {}; }
+
+  let filterDays = 7;
+  let filterProject = "";
+  try {
+    filterDays = JSON.parse(document.getElementById("filter-days").textContent);
+  } catch (e) {}
+  try {
+    filterProject = JSON.parse(document.getElementById("filter-project").textContent) || "";
+  } catch (e) {}
+
+  function chartColors(n) {
+    return Array.from({ length: n }, (_, i) => CHART_COLORS[i % CHART_COLORS.length]);
+  }
+
+  function emptyNote(canvasId, message) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas || !canvas.parentElement) return;
+    canvas.parentElement.innerHTML =
+      '<p class="text-muted small mb-0 py-4 text-center">' + message + "</p>";
+  }
+
+  function bar(canvasId, labels, values, label) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    if (!labels.length) {
+      emptyNote(canvasId, "No data");
+      return;
+    }
+    new Chart(canvas, {
+      type: "bar",
+      data: {
+        labels: labels,
+        datasets: [{
+          label: label || "Count",
+          data: values,
+          backgroundColor: chartColors(labels.length)
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+        maintainAspectRatio: false
+      }
+    });
+  }
+
+  function doughnut(canvasId, labels, values) {
+    const canvas = document.getElementById(canvasId);
+    if (!canvas) return;
+    if (!labels.length) {
+      emptyNote(canvasId, "No data");
+      return;
+    }
+    new Chart(canvas, {
+      type: "doughnut",
+      data: {
+        labels: labels,
+        datasets: [{ data: values, backgroundColor: chartColors(labels.length), borderWidth: 1 }]
+      },
+      options: {
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+        maintainAspectRatio: false
+      }
+    });
+  }
+
+  const byDay = stats.by_day || {};
+  bar("chart-by-day", Object.keys(byDay), Object.values(byDay), "Searches");
+  const byMode = stats.by_mode || {};
+  doughnut("chart-by-mode", Object.keys(byMode), Object.values(byMode));
+  const byProject = stats.by_project || {};
+  bar("chart-by-project", Object.keys(byProject), Object.values(byProject), "Searches");
+  const bySource = stats.by_source || {};
+  doughnut("chart-by-source", Object.keys(bySource), Object.values(bySource));
+
+  function filterParams(d) {
+    d.days = filterDays;
+    d.project = filterProject;
+  }
+
+  $('#top-queries-table').DataTable({
+    processing: true,
+    serverSide: true,
+    pageLength: 25,
+    lengthMenu: [10, 25, 50, 100],
+    ajax: {
+      url: '/api/admin/top-queries/datatable',
+      data: filterParams
+    },
+    columns: [
+      { data: 'query' },
+      { data: 'count' },
+      { data: 'avg_hits' },
+      { data: 'last_seen' }
+    ],
+    order: [[1, 'desc']]
+  });
+
+  $('#recent-searches-table').DataTable({
+    processing: true,
+    serverSide: true,
+    pageLength: 25,
+    lengthMenu: [10, 25, 50, 100],
+    ajax: {
+      url: '/api/admin/search-logs/datatable',
+      data: filterParams
+    },
+    columns: [
+      { data: 'created_at' },
+      { data: 'username' },
+      { data: 'project' },
+      { data: 'mode' },
+      { data: 'query' },
+      { data: 'hit_count' },
+      { data: 'latency_ms' },
+      { data: 'source' },
+      { data: 'error', orderable: false }
+    ],
+    order: [[0, 'desc']]
+  });
+
+  $('#llm-usage-table').DataTable({
+    processing: true,
+    serverSide: true,
+    pageLength: 25,
+    lengthMenu: [10, 25, 50, 100],
+    ajax: {
+      url: '/api/admin/llm-usage/datatable',
+      data: filterParams
+    },
+    columns: [
+      { data: 'created_at' },
+      { data: 'purpose' },
+      { data: 'model' },
+      { data: 'project' },
+      { data: 'username' },
+      { data: 'prompt_tokens' },
+      { data: 'completion_tokens' },
+      { data: 'total_tokens' },
+      { data: 'latency_ms' },
+      { data: 'ok', orderable: false },
+      { data: 'error', orderable: false }
+    ],
+    order: [[0, 'desc']]
+  });
+})();
+</script>

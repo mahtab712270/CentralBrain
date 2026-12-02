@@ -1,0 +1,266 @@
+# CentralBrain Compose project. Ready to run:
+#   docker compose up -d
+#
+# Required in .env: POSTGRES_PASSWORD, REDIS_PASSWORD, PGADMIN_DEFAULT_PASSWORD (see .env.example).
+#
+# Always-on services: app, postgres (Postgres 16 + pgvector), pgadmin, redis, backup.
+# Optional profiles: ollama, tunnel (alias: cloudflare).
+#
+# Postgres is not published on the host by default (5432 is often taken by a local install).
+# Optional overlay for host tools: docker-compose.host-pg-port.yml (127.0.0.1:5433 only).
+#
+# Override ports with APP_HOST_PORT and PGADMIN_HOST_PORT if 8765 or 5050 are taken.
+
+name: centralbrain
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-centralbrain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-centralbrain}
+    # Internal only. The app reaches postgres:5432 on the Compose network.
+    expose:
+      - "5432"
+    volumes:
+      - centralbrain-pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    command:
+      - redis-server
+      - --appendonly
+      - "no"
+      - --save
+      - ""
+      - --requirepass
+      - ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env (see .env.example)}
+    # Cache/counters only (not system of record). Not published on the host.
+    expose:
+      - "6379"
+    healthcheck:
+      test: ["CMD-SHELL", "REDISCLI_AUTH=$$REDIS_PASSWORD redis-cli ping | grep -q PONG"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+      start_period: 5s
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD:?set REDIS_PASSWORD in .env (see .env.example)}
+    restart: unless-stopped
+
+  app:
+    build: .
+    image: centralbrain-app:local
+    ports:
+      - "127.0.0.1:${APP_HOST_PORT:-8765}:8765"
+    volumes:
+      - ./data:/data
+      # Phase 11.3: read-only folder for connectors (empty by default).
+      - ${CENTRALBRAIN_SOURCES_DIR:-./docker/sources-empty}:/sources:ro
+    environment:
+      CENTRALBRAIN_HOST: 0.0.0.0
+      CENTRALBRAIN_PORT: 8765
+      CENTRALBRAIN_COOKIE_SECURE: ${CENTRALBRAIN_COOKIE_SECURE:-}
+      CENTRALBRAIN_DATABASE_URL: ${CENTRALBRAIN_DATABASE_URL:-postgresql://${POSTGRES_USER:-centralbrain}:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}@postgres:5432/${POSTGRES_DB:-centralbrain}}
+      CENTRALBRAIN_REDIS_URL: ${CENTRALBRAIN_REDIS_URL:-redis://:${REDIS_PASSWORD:?set REDIS_PASSWORD in .env (see .env.example)}@redis:6379/0}
+      CENTRALBRAIN_ADMIN_TOKEN_PATH: /data/admin.token
+      CENTRALBRAIN_RBAC_MODE: ${CENTRALBRAIN_RBAC_MODE:-enforce}
+      # Phase 11: team grants start OFF on deploy; switch on after verification.
+      CENTRALBRAIN_TEAMS: ${CENTRALBRAIN_TEAMS:-off}
+      CENTRALBRAIN_BOT_FAST_SEARCH: ${CENTRALBRAIN_BOT_FAST_SEARCH:-true}
+      CENTRALBRAIN_EMBED_PREWARM: ${CENTRALBRAIN_EMBED_PREWARM:-true}
+      MEMORY_EMBED_CACHE_SIZE: ${MEMORY_EMBED_CACHE_SIZE:-2048}
+      CENTRALBRAIN_ALLOW_SCHEMA_AHEAD: ${CENTRALBRAIN_ALLOW_SCHEMA_AHEAD:-false}
+      CENTRALBRAIN_BOT_DRAFT_POLICY: ${CENTRALBRAIN_BOT_DRAFT_POLICY:-on}
+      CENTRALBRAIN_CONNECTOR_ROOTS: ${CENTRALBRAIN_CONNECTOR_ROOTS:-/sources}
+      CENTRALBRAIN_CONNECTOR_MAX_JOBS: ${CENTRALBRAIN_CONNECTOR_MAX_JOBS:-2}
+      CENTRALBRAIN_CONNECTOR_LLM: ${CENTRALBRAIN_CONNECTOR_LLM:-off}
+      CENTRALBRAIN_CONNECTOR_SCHEDULER: ${CENTRALBRAIN_CONNECTOR_SCHEDULER:-on}
+      CENTRALBRAIN_SECRETS_DIR: ${CENTRALBRAIN_SECRETS_DIR:-/data/secrets}
+      CENTRALBRAIN_RETENTION_AUTO: ${CENTRALBRAIN_RETENTION_AUTO:-off}
+      CENTRALBRAIN_EXPORTS_DIR: ${CENTRALBRAIN_EXPORTS_DIR:-/data/exports}
+      # Phase 9 (2.2.0): search honesty thresholds (calibrated for nomic-embed-text-v1.5)
+      CENTRALBRAIN_ABSTAIN: ${CENTRALBRAIN_ABSTAIN:-on}
+      CENTRALBRAIN_ABSTAIN_MIN_SIM: ${CENTRALBRAIN_ABSTAIN_MIN_SIM:-0.55}
+      CENTRALBRAIN_ABSTAIN_STRICT_SIM: ${CENTRALBRAIN_ABSTAIN_STRICT_SIM:-0.72}
+      CENTRALBRAIN_ABSTAIN_MAX_UNKNOWN_TERMS: ${CENTRALBRAIN_ABSTAIN_MAX_UNKNOWN_TERMS:-2}
+      CENTRALBRAIN_ABSTAIN_SHOW_LOW: ${CENTRALBRAIN_ABSTAIN_SHOW_LOW:-on}
+      # Phase 9 (2.2.0): weekly golden-question eval inside the app
+      CENTRALBRAIN_EVAL_SCHEDULE: "${CENTRALBRAIN_EVAL_SCHEDULE:-mon 03:00}"
+      CENTRALBRAIN_EVAL_TZ: ${CENTRALBRAIN_EVAL_TZ:-UTC}
+      CENTRALBRAIN_EVAL_PROJECTS: ${CENTRALBRAIN_EVAL_PROJECTS:-}
+      CENTRALBRAIN_EVAL_BASELINE: ${CENTRALBRAIN_EVAL_BASELINE:-}
+      CENTRALBRAIN_ALLOW_BLANK_REINIT: ${CENTRALBRAIN_ALLOW_BLANK_REINIT:-}
+      MEMORY_EMBEDDING_MODEL: ${MEMORY_EMBEDDING_MODEL:-nomic-ai/nomic-embed-text-v1.5}
+      MEMORY_EMBEDDING_DIMENSION: ${MEMORY_EMBEDDING_DIMENSION:-768}
+      MEMORY_EMBEDDING_VERSION: ${MEMORY_EMBEDDING_VERSION:-2}
+      MEMORY_EMBEDDING_PROVIDER: ${MEMORY_EMBEDDING_PROVIDER:-fastembed}
+      FASTEMBED_CACHE_PATH: ${FASTEMBED_CACHE_PATH:-/data/.fastembed}
+      MEMORY_KEYWORD_WEIGHT: ${MEMORY_KEYWORD_WEIGHT:-0.35}
+      MEMORY_SEMANTIC_WEIGHT: ${MEMORY_SEMANTIC_WEIGHT:-0.40}
+      MEMORY_IMPORTANCE_WEIGHT: ${MEMORY_IMPORTANCE_WEIGHT:-0.10}
+      MEMORY_CONFIDENCE_WEIGHT: ${MEMORY_CONFIDENCE_WEIGHT:-0.05}
+      MEMORY_RECENCY_WEIGHT: ${MEMORY_RECENCY_WEIGHT:-0.10}
+      MEMORY_AUTO_COMMIT: ${MEMORY_AUTO_COMMIT:-false}
+      MEMORY_MIN_CONFIDENCE: ${MEMORY_MIN_CONFIDENCE:-0.50}
+      MEMORY_DUPLICATE_THRESHOLD: ${MEMORY_DUPLICATE_THRESHOLD:-0.95}
+      MEMORY_SIMILAR_THRESHOLD: ${MEMORY_SIMILAR_THRESHOLD:-0.88}
+      MEMORY_CONFLICT_THRESHOLD: ${MEMORY_CONFLICT_THRESHOLD:-0.85}
+      MEMORY_LLM_JUDGE: ${MEMORY_LLM_JUDGE:-true}
+      MEMORY_LLM_BASE_URL: ${MEMORY_LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      MEMORY_LLM_API_KEY: ${MEMORY_LLM_API_KEY:-}
+      MEMORY_LLM_MODEL: ${MEMORY_LLM_MODEL:-qwen3:14b}
+      MEMORY_LLM_REASON_MODEL: ${MEMORY_LLM_REASON_MODEL:-qwen3:30b}
+      MEMORY_LLM_EXTRACT_MODEL: ${MEMORY_LLM_EXTRACT_MODEL:-qwen3:14b}
+      MEMORY_LLM_JUDGE_MODEL: ${MEMORY_LLM_JUDGE_MODEL:-qwen3:8b}
+      MEMORY_LLM_TIMEOUT_SEC: ${MEMORY_LLM_TIMEOUT_SEC:-60}
+      MEMORY_LLM_REASON_TIMEOUT_SEC: ${MEMORY_LLM_REASON_TIMEOUT_SEC:-180}
+      MEMORY_PROPOSE_ON_SAVE: ${MEMORY_PROPOSE_ON_SAVE:-true}
+      MEMORY_CONVERSATION_MONITOR: ${MEMORY_CONVERSATION_MONITOR:-true}
+      MEMORY_EXTRACT_MODE: ${MEMORY_EXTRACT_MODE:-auto_safe}
+      MEMORY_EXTRACT_MIN_IMPORTANCE: ${MEMORY_EXTRACT_MIN_IMPORTANCE:-3}
+      MEMORY_EXTRACT_MAX_CANDIDATES: ${MEMORY_EXTRACT_MAX_CANDIDATES:-5}
+      MEMORY_EXTRACT_DEBOUNCE_SEC: ${MEMORY_EXTRACT_DEBOUNCE_SEC:-30}
+      MEMORY_EXTRACT_USE_LLM: ${MEMORY_EXTRACT_USE_LLM:-true}
+      MEMORY_AI_QUERY_REWRITE: ${MEMORY_AI_QUERY_REWRITE:-true}
+      MEMORY_AI_CONTEXT_COMPRESS: ${MEMORY_AI_CONTEXT_COMPRESS:-true}
+      MEMORY_AI_CONTEXT_TOKEN_BUDGET: ${MEMORY_AI_CONTEXT_TOKEN_BUDGET:-2000}
+      MEMORY_AI_CURATE: ${MEMORY_AI_CURATE:-true}
+      MEMORY_AUTO_ENRICH: ${MEMORY_AUTO_ENRICH:-true}
+      MEMORY_AUTO_REASON_ON_SEARCH: ${MEMORY_AUTO_REASON_ON_SEARCH:-true}
+      MEMORY_RELATION_DEPTH: ${MEMORY_RELATION_DEPTH:-1}
+      MEMORY_RELATION_EXPAND_LIMIT: ${MEMORY_RELATION_EXPAND_LIMIT:-8}
+      MEMORY_LEARNING_ENABLED: ${MEMORY_LEARNING_ENABLED:-true}
+      MEMORY_LEARNING_MIN_EVENTS: ${MEMORY_LEARNING_MIN_EVENTS:-30}
+      MEMORY_LEARNING_SCOPE: ${MEMORY_LEARNING_SCOPE:-project}
+      MEMORY_LEARNING_MAX_WEIGHT_DELTA: ${MEMORY_LEARNING_MAX_WEIGHT_DELTA:-0.15}
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      bootstrap:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8765/health', timeout=3)",
+        ]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      # 180s covers a cold first boot (Fastembed model download). Warm boots
+      # with /data/.fastembed already populated are typically 8-15s.
+      start_period: 180s
+    restart: unless-stopped
+
+  # One-shot first-run bootstrap (Phase 8): pre-upgrade dump for existing
+  # installs, restore-on-empty when CENTRALBRAIN_RESTORE_FROM is set, and a
+  # refusal when the install marker exists but the database is empty.
+  # Production deploys run it explicitly: docker compose -p centralbrain run --rm --no-deps bootstrap
+  bootstrap:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-centralbrain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-centralbrain}
+      PGHOST: postgres
+      BACKUP_DIR: /backups
+      DATA_DIR: /data
+      MIGRATIONS_DIR: /opt/centralbrain/migrations
+      PREUPGRADE_KEEP: ${PREUPGRADE_KEEP:-5}
+      CENTRALBRAIN_RESTORE_FROM: ${CENTRALBRAIN_RESTORE_FROM:-}
+      CENTRALBRAIN_ALLOW_BLANK_REINIT: ${CENTRALBRAIN_ALLOW_BLANK_REINIT:-}
+    volumes:
+      - ./docker/bootstrap/bootstrap.sh:/opt/centralbrain/bootstrap.sh:ro
+      - ./migrations/versions:/opt/centralbrain/migrations:ro
+      - ./data:/data
+      - centralbrain-pg-backups:/backups
+    entrypoint: ["/bin/bash", "/opt/centralbrain/bootstrap.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  pgadmin:
+    image: dpage/pgadmin4:8
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-admin@example.com}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:?set PGADMIN_DEFAULT_PASSWORD in .env (see .env.example)}
+      PGADMIN_CONFIG_SERVER_MODE: "False"
+      PGADMIN_CONFIG_MASTER_PASSWORD_REQUIRED: "False"
+      POSTGRES_USER: ${POSTGRES_USER:-centralbrain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-centralbrain}
+      SERVERS_JSON_TEMPLATE: /opt/centralbrain/servers.json.template
+    ports:
+      - "127.0.0.1:${PGADMIN_HOST_PORT:-5050}:80"
+    volumes:
+      - ./docker/pgadmin/docker-entrypoint.sh:/opt/centralbrain/docker-entrypoint.sh:ro
+      - ./docker/pgadmin/servers.json.template:/opt/centralbrain/servers.json.template:ro
+      - centralbrain-pgadmin:/var/lib/pgadmin
+    entrypoint: ["/bin/sh", "/opt/centralbrain/docker-entrypoint.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  backup:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-centralbrain}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env (see .env.example)}
+      POSTGRES_DB: ${POSTGRES_DB:-centralbrain}
+      BACKUP_INTERVAL_SEC: ${BACKUP_INTERVAL_SEC:-86400}
+      BACKUP_KEEP: ${BACKUP_KEEP:-7}
+    volumes:
+      - ./docker/backup/backup-loop.sh:/opt/centralbrain/backup-loop.sh:ro
+      - centralbrain-pg-backups:/backups
+    entrypoint: ["/bin/bash", "/opt/centralbrain/backup-loop.sh"]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+  ollama:
+    profiles: ["ollama"]
+    image: ollama/ollama:latest
+    volumes:
+      - centralbrain-ollama:/root/.ollama
+    expose:
+      - "11434"
+    healthcheck:
+      test: ["CMD-SHELL", "ollama list >/dev/null 2>&1 || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+    restart: unless-stopped
+
+  cloudflared:
+    profiles: ["tunnel", "cloudflare"]
+    image: cloudflare/cloudflared:latest
+    command: tunnel --no-autoupdate run --url http://app:8765
+    environment:
+      TUNNEL_TOKEN: ${CLOUDFLARE_TUNNEL_TOKEN:-}
+    depends_on:
+      app:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  centralbrain-pgdata:
+  centralbrain-pgadmin:
+  centralbrain-pg-backups:
+  centralbrain-ollama:

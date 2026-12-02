@@ -1,0 +1,32 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">Analyze memory candidate</h1>
+  <a href="/memories/drafts" class="btn btn-outline-primary btn-sm">Drafts</a>
+</div>
+<p class="text-muted">Submit a fact candidate. The system proposes save / update / replace into a <strong>draft</strong>; confirm on Drafts before it becomes live memory.</p>
+<form method="post" action="/memories/analyze" class="card shadow mb-4">
+  <div class="card-body">
+    {{project_field}}
+    <div class="mb-3">
+      <label for="category" class="form-label">Category</label>
+      <select id="category" name="category" class="form-select">{{category_options}}</select>
+    </div>
+    <div class="mb-3">
+      <label for="importance" class="form-label">Importance (1–5)</label>
+      <select id="importance" name="importance" class="form-select">{{importance_options}}</select>
+    </div>
+    <div class="mb-3">
+      <label for="source" class="form-label">Source</label>
+      <select id="source" name="source" class="form-select">{{source_options}}</select>
+    </div>
+    <div class="mb-3">
+      <label for="content" class="form-label">Candidate content</label>
+      <textarea id="content" name="content" class="form-control" rows="5" required>{{content}}</textarea>
+    </div>
+    <div class="mb-3">
+      <label for="reason" class="form-label">Reason (optional)</label>
+      <input id="reason" name="reason" class="form-control" value="{{reason}}" />
+    </div>
+    <button type="submit" class="btn btn-primary">Propose draft</button>
+  </div>
+</form>
+{{decision_block}}

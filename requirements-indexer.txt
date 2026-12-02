@@ -1,0 +1,6 @@
+# Client-side code indexer (python -m code_indexer). Never installed in the server image.
+# Exact pins: Graphify releases often; tests/test_phase12_indexer.py is the contract test.
+graphifyy==0.9.118
+tree-sitter==0.25.2
+tree-sitter-c-sharp==0.24.0
+networkx==3.7

@@ -1,0 +1,87 @@
+<link href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap5.min.css" rel="stylesheet" />
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">Modules</h1>
+  <!--cb:if module.write--><a href="/modules/new" class="btn btn-primary btn-sm shadow-sm">
+    <i class="fas fa-plus fa-sm text-white-50"></i> New module
+  </a><!--cb:else--><span class="badge text-bg-light border" title="You are a Viewer on every project">Read only</span><!--cb:endif-->
+</div>
+<div class="card shadow mb-4">
+  <div class="card-body">
+    <form id="modules-filter" class="row g-2 align-items-end">
+      <div class="col-md-3">{{project_field}}</div>
+      <div class="col-md-3">
+        <label for="category" class="form-label">Category</label>
+        <select id="category" name="category" class="form-select">
+          <option value="">(any)</option>
+          {{category_options}}
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label for="status" class="form-label">Status</label>
+        <select id="status" name="status" class="form-select">{{status_options}}</select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-outline-secondary w-100">Filter</button>
+      </div>
+    </form>
+  </div>
+</div>
+<div class="card shadow mb-4">
+  <div class="card-body">
+    <div class="table-responsive">
+      <table id="modules-table" class="table table-striped table-hover align-middle w-100">
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>Project</th>
+            <th>Slug</th>
+            <th>Title</th>
+            <th>Category</th>
+            <th>Stack</th>
+            <th>Files</th>
+            <th>Status</th>
+            <th></th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap5.min.js"></script>
+<script>
+(function () {
+  var table = $('#modules-table').DataTable({
+    processing: true,
+    serverSide: true,
+    pageLength: 25,
+    lengthMenu: [10, 25, 50, 100],
+    ajax: {
+      url: '/api/modules/datatable',
+      data: function (d) {
+        d.project = $('#project').val() || '';
+        d.category = $('#category').val() || '';
+        d.status = $('#status').val() || 'active';
+      }
+    },
+    columns: [
+      { data: 'id' },
+      { data: 'project' },
+      { data: 'slug' },
+      { data: 'title' },
+      { data: 'category' },
+      { data: 'stack' },
+      { data: 'file_count' },
+      { data: 'status', orderable: false },
+      { data: 'actions', orderable: false, searchable: false }
+    ],
+    order: [[0, 'desc']]
+  });
+  $('#modules-filter').on('submit', function (e) {
+    e.preventDefault();
+    table.ajax.reload();
+  });
+})();
+</script>

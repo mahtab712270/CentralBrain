@@ -1,0 +1,1635 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h1 class="h3 mb-1 text-gray-800">
+      <i class="fas fa-search-plus text-primary me-2" aria-hidden="true"></i>Search Engine
+    </h1>
+    <p class="text-muted small mb-0">
+      Grounded answers from project Memories and Modules. Every Q&amp;A is logged.
+    </p>
+  </div>
+</div>
+
+<div id="se-flash" class="d-none" role="status"></div>
+
+<style>
+  .se-ask-card .card-header {
+    background: linear-gradient(180deg, #fff 0%, #f8f9fc 100%);
+    border-bottom: 1px solid var(--cm-gray-200, #eaecf4);
+  }
+  .se-ask-composer .form-label {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--cm-gray-700, #6e707e);
+  }
+  .se-ask-composer #question {
+    font-size: 1.02rem;
+    line-height: 1.5;
+    min-height: 6.5rem;
+    resize: vertical;
+  }
+  .se-ask-examples {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+    margin: 0.75rem 0 1rem;
+  }
+  .se-ask-examples-label {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--cm-gray-500, #b7b9cc);
+    margin-right: 0.15rem;
+  }
+  .se-ask-chip {
+    border: 1px solid var(--cm-gray-300, #dddfeb);
+    background: #fff;
+    color: var(--cm-gray-700, #6e707e);
+    border-radius: 999px;
+    padding: 0.28rem 0.75rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    line-height: 1.3;
+    cursor: pointer;
+    transition: border-color 0.15s ease, background 0.15s ease, color 0.15s ease;
+  }
+  .se-ask-chip:hover,
+  .se-ask-chip:focus {
+    border-color: #c5d0f5;
+    background: #f0f3ff;
+    color: var(--cm-primary, #4e73df);
+    outline: none;
+  }
+  .se-ask-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: flex-end;
+  }
+  .se-ask-toolbar-project {
+    flex: 1 1 12rem;
+    max-width: 18rem;
+    min-width: 10rem;
+  }
+  .se-ask-toolbar-project .form-label {
+    margin-bottom: 0.35rem;
+  }
+  .se-ask-actions {
+    display: flex;
+    gap: 0.65rem;
+    flex-wrap: wrap;
+    align-items: center;
+    flex: 1 1 14rem;
+  }
+
+  .se-section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cm-gray-600, #858796);
+    margin-bottom: 0.65rem;
+  }
+
+  .se-answer-card {
+    border: 0;
+    border-radius: 0.65rem;
+    overflow: hidden;
+    box-shadow: 0 0.15rem 1.1rem rgba(58, 59, 69, 0.1);
+  }
+  .se-answer-card .se-answer-accent {
+    height: 4px;
+    background: linear-gradient(90deg, var(--cm-primary, #4e73df), var(--cm-info, #36b9cc));
+  }
+  .se-answer-card.is-ungrounded .se-answer-accent {
+    background: linear-gradient(90deg, var(--cm-warning, #f6c23e), #e74a3b);
+  }
+  .se-answer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .se-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .se-pill-ok { background: rgba(28, 200, 138, 0.14); color: #12805a; }
+  .se-pill-warn { background: rgba(246, 194, 62, 0.2); color: #9a7400; }
+  .se-pill-muted { background: var(--cm-gray-200, #eaecf4); color: var(--cm-gray-700, #6e707e); }
+  .se-pill-info { background: rgba(78, 115, 223, 0.12); color: var(--cm-primary, #4e73df); }
+
+  .se-answer-body {
+    font-size: 1.02rem;
+    line-height: 1.65;
+    color: var(--cm-gray-900, #3a3b45);
+    white-space: pre-wrap;
+    margin-bottom: 1.15rem;
+  }
+  .se-question-echo {
+    font-size: 0.85rem;
+    color: var(--cm-gray-600, #858796);
+    border-left: 3px solid var(--cm-gray-300, #dddfeb);
+    padding-left: 0.75rem;
+    margin-bottom: 1rem;
+  }
+
+  .se-ref-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1.25rem;
+  }
+  .se-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 0.4rem;
+    padding: 0.28rem 0.55rem;
+    font-size: 0.78rem;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid var(--cm-gray-300, #dddfeb);
+    background: #fff;
+    color: var(--cm-primary, #4e73df);
+  }
+  .se-chip:hover { background: #f0f3ff; color: var(--cm-primary-dark, #2e59d9); }
+  .se-chip-mod { color: #1a7f8f; border-color: #b8e4ea; }
+  .se-chip-mod:hover { background: #eefafb; color: #136570; }
+  .se-chip-empty {
+    border-style: dashed;
+    color: var(--cm-gray-500, #b7b9cc);
+    font-weight: 500;
+  }
+
+  .se-ref-col-title {
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--cm-gray-700, #6e707e);
+    margin-bottom: 0.65rem;
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+  .se-ref-item {
+    background: var(--cm-gray-100, #f8f9fc);
+    border: 1px solid var(--cm-gray-200, #eaecf4);
+    border-radius: 0.5rem;
+    padding: 0.75rem 0.85rem;
+    margin-bottom: 0.65rem;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .se-ref-item:hover {
+    border-color: #c5d0f5;
+    box-shadow: 0 0.2rem 0.6rem rgba(78, 115, 223, 0.08);
+  }
+  .se-ref-item-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    margin-bottom: 0.35rem;
+  }
+  .se-ref-actions {
+    margin-left: auto;
+    display: inline-flex;
+    gap: 0.25rem;
+  }
+  .se-info-btn {
+    border: 0;
+    background: transparent;
+    color: var(--cm-primary, #4e73df);
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    line-height: 1;
+    cursor: pointer;
+  }
+  .se-info-btn:hover,
+  .se-info-btn:focus {
+    background: rgba(78, 115, 223, 0.12);
+    color: var(--cm-primary-dark, #2e59d9);
+    outline: none;
+  }
+  .se-modal-memory .modal-content {
+    border: 0;
+    border-radius: 0.75rem;
+    overflow: hidden;
+    box-shadow: 0 1rem 2.5rem rgba(58, 59, 69, 0.25);
+  }
+  .se-modal-memory .modal-header {
+    background: linear-gradient(180deg, #fff 0%, #f8f9fc 100%);
+    border-bottom: 1px solid var(--cm-gray-200, #eaecf4);
+  }
+  .se-modal-body-card {
+    background: var(--cm-gray-100, #f8f9fc);
+    border: 1px solid var(--cm-gray-200, #eaecf4);
+    border-radius: 0.55rem;
+    padding: 1rem 1.1rem;
+  }
+  .se-modal-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    align-items: center;
+    margin-bottom: 0.75rem;
+  }
+  .se-modal-content-text {
+    font-size: 0.95rem;
+    line-height: 1.55;
+    color: var(--cm-gray-800, #5a5c69);
+    white-space: pre-wrap;
+    margin: 0;
+  }
+  .se-modal-dl {
+    display: grid;
+    grid-template-columns: 7rem 1fr;
+    gap: 0.35rem 0.75rem;
+    font-size: 0.82rem;
+    margin: 1rem 0 0;
+  }
+  .se-modal-dl dt { color: var(--cm-gray-600, #858796); font-weight: 600; margin: 0; }
+  .se-modal-dl dd { margin: 0; color: var(--cm-gray-800, #5a5c69); }
+  .se-ref-id {
+    font-weight: 700;
+    font-size: 0.85rem;
+    text-decoration: none;
+  }
+  .se-ref-cat {
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    background: #fff;
+    border: 1px solid var(--cm-gray-300, #dddfeb);
+    color: var(--cm-gray-700, #6e707e);
+    border-radius: 999px;
+    padding: 0.15rem 0.45rem;
+  }
+  .se-ref-text {
+    font-size: 0.82rem;
+    color: var(--cm-gray-700, #6e707e);
+    line-height: 1.45;
+    margin: 0;
+  }
+  .se-ref-empty {
+    font-size: 0.85rem;
+    color: var(--cm-gray-500, #b7b9cc);
+    padding: 1rem;
+    text-align: center;
+    border: 1px dashed var(--cm-gray-300, #dddfeb);
+    border-radius: 0.5rem;
+    background: #fff;
+  }
+
+  .se-empty {
+    text-align: center;
+    padding: 2.5rem 1.25rem;
+    background: #fff;
+    border: 1px dashed var(--cm-gray-300, #dddfeb);
+    border-radius: 0.65rem;
+  }
+  .se-empty i {
+    font-size: 1.75rem;
+    color: var(--cm-gray-400, #d1d3e2);
+    margin-bottom: 0.65rem;
+  }
+
+  #se-result.se-result-loading {
+    min-height: 10rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .se-history-card .table thead th {
+    font-size: 0.7rem;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--cm-gray-600, #858796);
+    font-weight: 700;
+    border-bottom-width: 1px;
+    white-space: nowrap;
+  }
+  .se-history-card .table tbody td {
+    vertical-align: top;
+    font-size: 0.84rem;
+  }
+  .se-history-q { font-weight: 600; color: var(--cm-gray-800, #5a5c69); }
+  .se-history-a { color: var(--cm-gray-600, #858796); }
+  .se-history-row {
+    cursor: pointer;
+  }
+  .se-history-row:hover,
+  .se-history-row:focus {
+    background: rgba(78, 115, 223, 0.08) !important;
+    outline: none;
+  }
+  .se-history-row:focus-visible {
+    box-shadow: inset 0 0 0 2px rgba(78, 115, 223, 0.35);
+  }
+  .se-viz-card .card-header {
+    background: linear-gradient(180deg, #fff 0%, #f8f9fc 100%);
+    border-bottom: 1px solid var(--cm-gray-200, #eaecf4);
+  }
+  .se-flow-wrap {
+    overflow-x: auto;
+    background: #fff;
+    border: 1px solid var(--cm-gray-200, #eaecf4);
+    border-radius: 0.5rem;
+    padding: 0.75rem;
+    min-height: 8rem;
+  }
+  .se-flow-wrap .mermaid { margin: 0 auto; }
+  .se-brain {
+    height: 420px;
+    min-height: 320px;
+    border-radius: 0.5rem;
+    border: 1px solid #1e293b;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 48%, rgba(59, 130, 246, 0.16), transparent 70%),
+      radial-gradient(ellipse 45% 40% at 30% 40%, rgba(167, 139, 250, 0.12), transparent 65%),
+      #0f172a;
+  }
+  .se-raw details summary {
+    cursor: pointer;
+    user-select: none;
+  }
+</style>
+
+<div class="card shadow se-ask-card mb-4">
+  <div class="card-header py-3 d-flex align-items-center justify-content-between">
+    <h2 class="h6 m-0 font-weight-bold text-primary">
+      <i class="fas fa-comment-dots me-1" aria-hidden="true"></i> Ask a question
+    </h2>
+  </div>
+  <div class="card-body se-ask-composer">
+    <form id="se-form" action="/api/search-engine/stream" method="post">
+      <div class="mb-0">
+        <label for="question" class="form-label">Question</label>
+        <textarea id="question" class="form-control" name="question" rows="4" required
+          placeholder="Ask about architecture, decisions, conventions, or reusable modules…"></textarea>
+      </div>
+      <div class="se-ask-examples" role="group" aria-label="Example questions">
+        <span class="se-ask-examples-label">Try</span>
+        <button type="button" class="se-ask-chip" data-se-example="What are the main architecture decisions?">
+          What are the main architecture decisions?
+        </button>
+        <button type="button" class="se-ask-chip" data-se-example="How should Memories and Modules be used together?">
+          How should Memories and Modules be used together?
+        </button>
+        <button type="button" class="se-ask-chip" data-se-example="What coding conventions should I follow?">
+          What coding conventions should I follow?
+        </button>
+      </div>
+      <div class="se-ask-toolbar">
+        <div class="se-ask-toolbar-project">{{project_field}}</div>
+        <div class="se-ask-actions">
+          <button id="se-submit" class="btn btn-primary px-4" type="submit">
+            <span class="se-btn-label"><i class="fas fa-search me-1" aria-hidden="true"></i> Search</span>
+            <span class="se-btn-loading d-none">
+              <span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span>
+              Searching…
+            </span>
+          </button>
+          <span class="small text-muted">Answers cite Memories and Modules when available.</span>
+        </div>
+      </div>
+    </form>
+  </div>
+</div>
+
+<div class="se-section-label">Latest result</div>
+<div id="se-result" class="mb-4">
+  <div class="se-empty">
+    <div><i class="fas fa-lightbulb" aria-hidden="true"></i></div>
+    <p class="mb-1 text-gray-700 fw-semibold">No answer yet</p>
+    <p class="small text-muted mb-0">Ask a project question above. The grounded answer and references will appear here.</p>
+  </div>
+</div>
+
+<div class="card shadow se-viz-card mb-4">
+  <div class="card-header py-3">
+    <h2 class="h6 m-0 font-weight-bold text-primary">
+      <i class="fas fa-sitemap me-1" aria-hidden="true"></i> Answer flow
+    </h2>
+  </div>
+  <div class="card-body">
+    <p class="small text-muted mb-2">Question → cited Memories / Modules → answer. Click a source node to open it in a new tab.</p>
+    <div id="se-flow" class="se-flow-wrap">
+      <div class="se-ref-empty mb-0">Run a search to see the answer flowchart.</div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow se-viz-card mb-4">
+  <div class="card-header py-3 d-flex justify-content-between align-items-center flex-wrap gap-2">
+    <h2 class="h6 m-0 font-weight-bold text-primary">
+      <i class="fas fa-project-diagram me-1" aria-hidden="true"></i> Linked Memory brain
+    </h2>
+    <span class="small text-muted" id="se-brain-meta"></span>
+  </div>
+  <div class="card-body">
+    <p class="small text-muted mb-2">Supporting memories and their 1-hop relationships. Click a neuron to open the memory in a new tab.</p>
+    <div id="se-brain-empty" class="se-ref-empty mb-0">Run a search with memory citations to load the brain.</div>
+    <div id="se-brain" class="se-brain d-none" aria-label="Linked memory brain graph"></div>
+  </div>
+</div>
+
+<div class="card shadow-sm se-raw mb-4">
+  <div class="card-body py-2 px-3">
+    <details>
+      <summary class="small text-muted"><i class="fas fa-code me-1" aria-hidden="true"></i> Raw JSON</summary>
+      <pre id="se-raw" class="bg-light border rounded p-3 small mt-2 mb-1">None yet</pre>
+    </details>
+  </div>
+</div>
+
+<div class="card shadow se-history-card mb-4">
+  <div class="card-header py-3 d-flex align-items-center justify-content-between">
+    <h2 class="h6 m-0 font-weight-bold text-primary">
+      <i class="fas fa-history me-1" aria-hidden="true"></i> Recent Q&amp;A
+    </h2>
+    <button type="button" id="se-refresh-history" class="btn btn-sm btn-outline-primary">
+      <i class="fas fa-sync-alt me-1" aria-hidden="true"></i> Refresh
+    </button>
+  </div>
+  <div class="card-body">
+    <p class="small text-muted mb-3">Click a row to load that answer into Latest result (no new search).</p>
+    <div id="se-history">{{history_block}}</div>
+  </div>
+</div>
+
+<div class="modal fade se-modal-memory" id="seMemoryModal" tabindex="-1" aria-labelledby="seMemoryModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5 mb-0" id="seMemoryModalLabel">
+          <i class="fas fa-brain text-primary me-2" aria-hidden="true"></i>Memory detail
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="se-memory-modal-body">
+        <div class="text-center text-muted py-4">
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Loading…
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a id="se-memory-open" class="btn btn-outline-primary btn-sm d-none" href="#"
+           target="_blank" rel="noopener noreferrer">
+          <i class="fas fa-external-link-alt me-1" aria-hidden="true"></i> Open full page
+        </a>
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade se-modal-memory" id="seModuleModal" tabindex="-1" aria-labelledby="seModuleModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5 mb-0" id="seModuleModalLabel">
+          <i class="fas fa-cubes text-info me-2" aria-hidden="true"></i>Module detail
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="se-module-modal-body">
+        <div class="text-center text-muted py-4">
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Loading…
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a id="se-module-open" class="btn btn-outline-primary btn-sm d-none" href="#"
+           target="_blank" rel="noopener noreferrer">
+          <i class="fas fa-external-link-alt me-1" aria-hidden="true"></i> Open full page
+        </a>
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const form = document.getElementById("se-form");
+  const projectEl = document.getElementById("search_engine_project");
+  const questionEl = document.getElementById("question");
+  const submitBtn = document.getElementById("se-submit");
+  const resultEl = document.getElementById("se-result");
+  const rawEl = document.getElementById("se-raw");
+  const historyEl = document.getElementById("se-history");
+  const flashEl = document.getElementById("se-flash");
+  const refreshBtn = document.getElementById("se-refresh-history");
+  const flowEl = document.getElementById("se-flow");
+  const brainEl = document.getElementById("se-brain");
+  const brainEmptyEl = document.getElementById("se-brain-empty");
+  const brainMetaEl = document.getElementById("se-brain-meta");
+  const memoryModalEl = document.getElementById("seMemoryModal");
+  const memoryModalBody = document.getElementById("se-memory-modal-body");
+  const memoryOpenLink = document.getElementById("se-memory-open");
+  const moduleModalEl = document.getElementById("seModuleModal");
+  const moduleModalBody = document.getElementById("se-module-modal-body");
+  const moduleOpenLink = document.getElementById("se-module-open");
+  let memoryModal = null;
+  let moduleModal = null;
+  let brainNetwork = null;
+  let mermaidReady = false;
+
+  function linkBlank() {
+    return ' target="_blank" rel="noopener noreferrer"';
+  }
+
+  function openInNewTab(url) {
+    window.open(url, "_blank", "noopener,noreferrer");
+  }
+
+  function getMemoryModal() {
+    if (memoryModal) return memoryModal;
+    if (!memoryModalEl || !window.bootstrap || !bootstrap.Modal) return null;
+    memoryModal = bootstrap.Modal.getOrCreateInstance(memoryModalEl);
+    return memoryModal;
+  }
+
+  function getModuleModal() {
+    if (moduleModal) return moduleModal;
+    if (!moduleModalEl || !window.bootstrap || !bootstrap.Modal) return null;
+    moduleModal = bootstrap.Modal.getOrCreateInstance(moduleModalEl);
+    return moduleModal;
+  }
+
+  function setStage(message) {
+    var pill = document.getElementById("se-stream-stage-pill");
+    if (!pill || !message) return;
+    pill.innerHTML =
+      '<i class="fas fa-spinner fa-spin" aria-hidden="true"></i> ' + esc(message);
+  }
+
+  function setLoading(on, stageMessage) {
+    submitBtn.disabled = on;
+    if (projectEl) projectEl.disabled = on;
+    questionEl.disabled = on;
+    if (refreshBtn) refreshBtn.disabled = on;
+    form.querySelector(".se-btn-label").classList.toggle("d-none", on);
+    form.querySelector(".se-btn-loading").classList.toggle("d-none", !on);
+    if (on && stageMessage) setStage(stageMessage);
+    resultEl.classList.toggle("se-result-loading", on);
+  }
+
+
+  function esc(value) {
+    const d = document.createElement("div");
+    d.textContent = value == null ? "" : String(value);
+    return d.innerHTML;
+  }
+
+  function confLabel(v) {
+    var n = Number(v);
+    if (!isFinite(n)) return String(v == null ? "—" : v);
+    return (Math.round(n * 100) / 100).toString();
+  }
+
+  function modalLoading() {
+    if (!memoryModalBody) return;
+    memoryModalBody.innerHTML =
+      '<div class="text-center text-muted py-4">' +
+      '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' +
+      "Loading memory…</div>";
+    if (memoryOpenLink) {
+      memoryOpenLink.classList.add("d-none");
+      memoryOpenLink.removeAttribute("href");
+    }
+  }
+
+  function renderMemoryModal(mem) {
+    var conf =
+      mem.confidence == null || mem.confidence === ""
+        ? "—"
+        : confLabel(mem.confidence);
+    memoryModalBody.innerHTML =
+      '<div class="se-modal-body-card">' +
+      '<div class="se-modal-meta">' +
+      '<a class="se-ref-id fs-5" href="/memories/' +
+      esc(mem.id) +
+      '" target="_blank" rel="noopener noreferrer">#' +
+      esc(mem.id) +
+      "</a>" +
+      '<span class="se-ref-cat">' +
+      esc(mem.category || "memory") +
+      "</span>" +
+      '<span class="se-pill se-pill-muted">' +
+      esc(mem.status || "") +
+      "</span>" +
+      '<span class="se-pill se-pill-info">' +
+      esc(mem.project || "") +
+      "</span>" +
+      "</div>" +
+      '<p class="se-modal-content-text">' +
+      esc(mem.content || "") +
+      "</p>" +
+      '<dl class="se-modal-dl">' +
+      "<dt>Source</dt><dd>" +
+      esc(mem.source || "—") +
+      "</dd>" +
+      "<dt>Importance</dt><dd>" +
+      esc(mem.importance == null ? "—" : mem.importance) +
+      "</dd>" +
+      "<dt>Confidence</dt><dd>" +
+      esc(conf) +
+      "</dd>" +
+      "<dt>Updated</dt><dd>" +
+      esc(mem.updated_at || "—") +
+      "</dd>" +
+      "<dt>Created</dt><dd>" +
+      esc(mem.created_at || "—") +
+      "</dd>" +
+      "</dl></div>";
+    if (memoryOpenLink) {
+      memoryOpenLink.href = "/memories/" + encodeURIComponent(mem.id);
+      memoryOpenLink.target = "_blank";
+      memoryOpenLink.rel = "noopener noreferrer";
+      memoryOpenLink.classList.remove("d-none");
+    }
+  }
+
+  async function openMemoryModal(memoryId) {
+    var modal = getMemoryModal();
+    if (!modal || !memoryId) return;
+    modalLoading();
+    modal.show();
+    try {
+      var res = await fetch(
+        "/api/search-engine/memory/" + encodeURIComponent(memoryId),
+        { credentials: "same-origin", headers: { Accept: "application/json" } }
+      );
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+      if (!data.memory) throw new Error("Memory payload missing");
+      renderMemoryModal(data.memory);
+    } catch (err) {
+      if (memoryModalBody) {
+        memoryModalBody.innerHTML =
+          '<div class="alert alert-danger mb-0"><i class="fas fa-exclamation-circle me-1"></i>' +
+          esc(err.message || err) +
+          "</div>";
+      }
+      if (memoryOpenLink) memoryOpenLink.classList.add("d-none");
+    }
+  }
+
+  function moduleModalLoading() {
+    if (moduleModalBody) {
+      moduleModalBody.innerHTML =
+        '<div class="text-center text-muted py-4">' +
+        '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' +
+        "Loading…</div>";
+    }
+    if (moduleOpenLink) moduleOpenLink.classList.add("d-none");
+  }
+
+  function renderModuleModal(mod) {
+    if (!moduleModalBody || !mod) return;
+    var files = mod.files || [];
+    var fileHtml = "";
+    if (files.length) {
+      fileHtml =
+        '<div class="se-section-label mt-3 mb-2">Files</div>' +
+        files
+          .map(function (f) {
+            return (
+              '<div class="se-ref-item mb-2">' +
+              '<div class="se-ref-item-top"><code class="small">' +
+              esc(f.path || "") +
+              "</code>" +
+              '<span class="se-ref-cat">' +
+              esc(f.kind || "file") +
+              "</span></div>" +
+              '<pre class="small mb-0 se-modal-content-text" style="white-space:pre-wrap;max-height:12rem;overflow:auto">' +
+              esc(f.content_preview || f.content || "") +
+              "</pre></div>"
+            );
+          })
+          .join("");
+    } else {
+      fileHtml = '<div class="se-ref-empty">No files in this module.</div>';
+    }
+    moduleModalBody.innerHTML =
+      '<div class="se-modal-body-card">' +
+      '<div class="se-modal-meta">' +
+      '<a class="se-ref-id fs-5" href="/modules/' +
+      esc(mod.id) +
+      '" target="_blank" rel="noopener noreferrer">#' +
+      esc(mod.id) +
+      "</a>" +
+      "<strong>" +
+      esc(mod.title || mod.slug || "Module") +
+      "</strong>" +
+      '<span class="se-ref-cat">' +
+      esc(mod.category || "module") +
+      "</span>" +
+      '<span class="se-pill se-pill-info">' +
+      esc(mod.project || "") +
+      "</span>" +
+      "</div>" +
+      '<p class="se-modal-content-text">' +
+      esc(mod.description || "") +
+      "</p>" +
+      (mod.incorporate_notes
+        ? '<p class="small text-muted"><span class="fw-semibold">Incorporate:</span> ' +
+          esc(mod.incorporate_notes) +
+          "</p>"
+        : "") +
+      fileHtml +
+      "</div>";
+    if (moduleOpenLink) {
+      moduleOpenLink.href = "/modules/" + encodeURIComponent(mod.id);
+      moduleOpenLink.target = "_blank";
+      moduleOpenLink.rel = "noopener noreferrer";
+      moduleOpenLink.classList.remove("d-none");
+    }
+  }
+
+  async function openModuleModal(moduleId) {
+    var modal = getModuleModal();
+    if (!modal || !moduleId) return;
+    moduleModalLoading();
+    modal.show();
+    try {
+      var res = await fetch(
+        "/api/search-engine/module/" + encodeURIComponent(moduleId),
+        { credentials: "same-origin", headers: { Accept: "application/json" } }
+      );
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+      if (!data.module) throw new Error("Module payload missing");
+      renderModuleModal(data.module);
+    } catch (err) {
+      if (moduleModalBody) {
+        moduleModalBody.innerHTML =
+          '<div class="alert alert-danger mb-0"><i class="fas fa-exclamation-circle me-1"></i>' +
+          esc(err.message || err) +
+          "</div>";
+      }
+      if (moduleOpenLink) moduleOpenLink.classList.add("d-none");
+    }
+  }
+
+  resultEl.addEventListener("click", function (ev) {
+    var memBtn = ev.target.closest("[data-se-memory-info]");
+    if (memBtn && resultEl.contains(memBtn)) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openMemoryModal(memBtn.getAttribute("data-se-memory-info"));
+      return;
+    }
+    var modBtn = ev.target.closest("[data-se-module-info]");
+    if (modBtn && resultEl.contains(modBtn)) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      openModuleModal(modBtn.getAttribute("data-se-module-info"));
+    }
+  });
+
+  function showFlash(kind, message) {
+    if (!message) {
+      flashEl.className = "d-none";
+      flashEl.textContent = "";
+      return;
+    }
+    flashEl.className = "alert alert-" + kind + " alert-dismissible fade show";
+    flashEl.innerHTML =
+      esc(message) +
+      '<button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>';
+  }
+
+  function emptyState() {
+    return (
+      '<div class="se-empty">' +
+      '<div><i class="fas fa-lightbulb" aria-hidden="true"></i></div>' +
+      '<p class="mb-1 text-gray-700 fw-semibold">No answer yet</p>' +
+      '<p class="small text-muted mb-0">Ask a project question above. The grounded answer and references will appear here.</p>' +
+      "</div>"
+    );
+  }
+
+  function chipLinks(ids, hrefPrefix, chipClass) {
+    var list = (ids || []).filter(Boolean);
+    if (!list.length) {
+      return '<span class="se-chip se-chip-empty">None</span>';
+    }
+    return list
+      .map(function (i) {
+        return (
+          '<a class="se-chip ' +
+          chipClass +
+          '" href="' +
+          hrefPrefix +
+          esc(i) +
+          '"' +
+          linkBlank() +
+          '><i class="fas fa-link" aria-hidden="true"></i>#' +
+          esc(i) +
+          "</a>"
+        );
+      })
+      .join("");
+  }
+
+  function mermaidEscape(text) {
+    // Strip Mermaid syntax chars, then HTML-escape so labels never break out of the diagram.
+    return esc(
+      String(text || "")
+        .replace(/[#"]/g, " ")
+        .replace(/[\[\]{}|]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 48)
+    );
+  }
+
+  function ensureMermaid(cb) {
+    if (window.mermaid) {
+      if (!mermaidReady) {
+        window.mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
+        mermaidReady = true;
+      }
+      cb();
+      return;
+    }
+    var s = document.createElement("script");
+    s.src = "/static/js/vendor/mermaid.min.js";
+    s.onload = function () {
+      window.mermaid.initialize({ startOnLoad: false, theme: "neutral", securityLevel: "strict" });
+      mermaidReady = true;
+      cb();
+    };
+    document.head.appendChild(s);
+  }
+
+  function renderFlowchart(data) {
+    if (!flowEl) return;
+    if (!data || data.answer == null) {
+      flowEl.innerHTML =
+        '<div class="se-ref-empty mb-0">Run a search to see the answer flowchart.</div>';
+      return;
+    }
+    var q = mermaidEscape(data.question || "Question") || "Question";
+    var a = mermaidEscape(data.answer || "Answer") || "Answer";
+    var memIds =
+      data.supporting_memory_ids ||
+      (data.supporting_memories || []).map(function (m) {
+        return m.id;
+      });
+    var modIds =
+      data.supporting_module_ids ||
+      (data.supporting_modules || []).map(function (m) {
+        return m.id;
+      });
+    var lines = ["flowchart LR", '  Q["Q: ' + q + '"]', '  A["A: ' + a + '"]'];
+    (memIds || []).forEach(function (id) {
+      if (!id) return;
+      lines.push('  M' + id + '["Memory #' + id + '"]');
+      lines.push("  Q --> M" + id);
+      lines.push("  M" + id + " --> A");
+    });
+    (modIds || []).forEach(function (id) {
+      if (!id) return;
+      lines.push('  Mod' + id + '["Module #' + id + '"]');
+      lines.push("  Q --> Mod" + id);
+      lines.push("  Mod" + id + " --> A");
+    });
+    if (!(memIds || []).length && !(modIds || []).length) {
+      lines.push("  Q --> A");
+    }
+    var def = lines.join("\n");
+    ensureMermaid(function () {
+      var id = "se-mmd-" + Date.now();
+      while (flowEl.firstChild) {
+        flowEl.removeChild(flowEl.firstChild);
+      }
+      var pre = document.createElement("pre");
+      pre.className = "mermaid";
+      pre.id = id;
+      pre.textContent = def;
+      flowEl.appendChild(pre);
+      try {
+        window.mermaid.run({ nodes: [pre] });
+      } catch (err) {
+        flowEl.innerHTML =
+          '<div class="alert alert-warning mb-0 small">Could not render flowchart.</div>';
+      }
+    });
+  }
+
+  function ensureVis(cb) {
+    if (window.vis && window.vis.Network) {
+      cb();
+      return;
+    }
+    var s = document.createElement("script");
+    s.src = "/static/js/vendor/vis-network.min.js";
+    s.onload = function () {
+      cb();
+    };
+    document.head.appendChild(s);
+  }
+
+  function clearBrain() {
+    if (brainNetwork) {
+      try {
+        brainNetwork.destroy();
+      } catch (e) {}
+      brainNetwork = null;
+    }
+    if (brainEl) {
+      brainEl.innerHTML = "";
+      brainEl.classList.add("d-none");
+    }
+    if (brainEmptyEl) brainEmptyEl.classList.remove("d-none");
+    if (brainMetaEl) brainMetaEl.textContent = "";
+  }
+
+  function renderBrainNetwork(payload) {
+    if (!brainEl) return;
+    var nodes = payload.nodes || [];
+    var edges = payload.edges || [];
+    if (!nodes.length) {
+      clearBrain();
+      if (brainEmptyEl) {
+        brainEmptyEl.classList.remove("d-none");
+        brainEmptyEl.textContent = "No linked memories to show for this answer.";
+      }
+      return;
+    }
+    ensureVis(function () {
+      if (brainEmptyEl) brainEmptyEl.classList.add("d-none");
+      brainEl.classList.remove("d-none");
+      if (brainNetwork) {
+        try {
+          brainNetwork.destroy();
+        } catch (e) {}
+        brainNetwork = null;
+      }
+      var edgeColors = {
+        contradicts: "#ef4444",
+        supports: "#22c55e",
+        depends_on: "#3b82f6",
+        related_to: "#94a3b8",
+        derived_from: "#a855f7",
+        supersedes: "#f59e0b"
+      };
+      var nodeObjs = nodes.map(function (n) {
+        var imp = Number(n.importance) || 3;
+        return {
+          id: n.id,
+          label: "#" + n.id,
+          title: (n.label || "") + " [" + (n.category || "") + "]",
+          value: 10 + imp * 4,
+          color: n.seed
+            ? { background: "#60a5fa", border: "#2563eb", highlight: { background: "#93c5fd", border: "#1d4ed8" } }
+            : { background: "#cbd5e1", border: "#64748b", highlight: { background: "#e2e8f0", border: "#475569" } },
+          font: { color: n.seed ? "#0f172a" : "#1e293b", size: 12 }
+        };
+      });
+      var edgeObjs = edges.map(function (e) {
+        var col = edgeColors[e.relationship] || edgeColors.related_to;
+        return {
+          id: e.id,
+          from: e.from,
+          to: e.to,
+          label: e.relationship,
+          font: { size: 9, color: "#cbd5e1", strokeWidth: 0 },
+          arrows: { to: { enabled: true, scaleFactor: 0.55 } },
+          color: { color: col, highlight: "#f8fafc", opacity: 0.9 },
+          title: e.relationship + " (conf " + e.confidence + ")"
+        };
+      });
+      brainNetwork = new vis.Network(
+        brainEl,
+        { nodes: new vis.DataSet(nodeObjs), edges: new vis.DataSet(edgeObjs) },
+        {
+          interaction: { hover: true, navigationButtons: true, zoomView: true, dragNodes: true },
+          physics: {
+            enabled: true,
+            solver: "forceAtlas2Based",
+            forceAtlas2Based: {
+              gravitationalConstant: -45,
+              centralGravity: 0.02,
+              springLength: 90,
+              springConstant: 0.06,
+              damping: 0.45,
+              avoidOverlap: 1
+            },
+            stabilization: { iterations: 120, fit: true }
+          }
+        }
+      );
+      brainNetwork.on("click", function (params) {
+        if (params.nodes && params.nodes.length) {
+          openInNewTab("/memories/" + params.nodes[0]);
+        }
+      });
+      var meta = payload.metadata || {};
+      if (brainMetaEl) {
+        brainMetaEl.textContent =
+          (meta.node_count || nodes.length) +
+          " nodes · " +
+          (meta.edge_count || edges.length) +
+          " links";
+      }
+    });
+  }
+
+  async function loadBrain(data) {
+    clearBrain();
+    if (!data) {
+      if (brainEmptyEl) {
+        brainEmptyEl.textContent =
+          "Run a search with memory citations to load the brain.";
+      }
+      return;
+    }
+    var project = data.project || (projectEl ? projectEl.value : "");
+    var memIds =
+      data.supporting_memory_ids ||
+      (data.supporting_memories || []).map(function (m) {
+        return m.id;
+      }) ||
+      [];
+    memIds = (memIds || []).filter(Boolean);
+    if (!project || !memIds.length) {
+      if (brainEmptyEl) {
+        brainEmptyEl.classList.remove("d-none");
+        brainEmptyEl.textContent = "No memory citations — brain not available for this answer.";
+      }
+      return;
+    }
+    if (brainEmptyEl) {
+      brainEmptyEl.classList.remove("d-none");
+      brainEmptyEl.innerHTML =
+        '<span class="spinner-border spinner-border-sm me-2" role="status"></span>Loading linked brain…';
+    }
+    try {
+      var res = await fetch(
+        "/api/search-engine/brain?project=" +
+          encodeURIComponent(project) +
+          "&ids=" +
+          encodeURIComponent(memIds.join(",")) +
+          "&expand=1",
+        { credentials: "same-origin", headers: { Accept: "application/json" } }
+      );
+      var payload = await res.json();
+      if (!res.ok) throw new Error(payload.error || "HTTP " + res.status);
+      renderBrainNetwork(payload);
+    } catch (err) {
+      if (brainEmptyEl) {
+        brainEmptyEl.classList.remove("d-none");
+        brainEmptyEl.textContent = "Could not load brain: " + (err.message || err);
+      }
+    }
+  }
+
+  function updateVisuals(data) {
+    renderFlowchart(data);
+    loadBrain(data);
+  }
+
+  function renderResult(data) {
+    if (!data || data.answer == null) {
+      resultEl.innerHTML = emptyState();
+      rawEl.textContent = "None yet";
+      updateVisuals(null);
+      return;
+    }
+    var grounded = !!data.grounded;
+    var memIds =
+      data.supporting_memory_ids ||
+      (data.supporting_memories || []).map(function (m) {
+        return m.id;
+      });
+    var modIds =
+      data.supporting_module_ids ||
+      (data.supporting_modules || []).map(function (m) {
+        return m.id;
+      });
+
+    var memCards = "";
+    (data.supporting_memories || []).forEach(function (m) {
+      var snippet = String(m.content || "").slice(0, 220);
+      memCards +=
+        '<div class="se-ref-item">' +
+        '<div class="se-ref-item-top">' +
+        '<a class="se-ref-id" href="/memories/' +
+        esc(m.id) +
+        '"' +
+        linkBlank() +
+        ">#" +
+        esc(m.id) +
+        "</a>" +
+        '<span class="se-ref-cat">' +
+        esc(m.category || "memory") +
+        "</span>" +
+        '<span class="se-ref-actions">' +
+        '<button type="button" class="se-info-btn" data-se-memory-info="' +
+        esc(m.id) +
+        '" title="View memory details" aria-label="View memory #' +
+        esc(m.id) +
+        ' details">' +
+        '<i class="fas fa-info-circle" aria-hidden="true"></i></button>' +
+        "</span>" +
+        "</div>" +
+        '<p class="se-ref-text">' +
+        esc(snippet) +
+        "</p></div>";
+    });
+    if (!memCards) {
+      memCards = '<div class="se-ref-empty">No memory citations for this answer.</div>';
+    }
+
+    var modCards = "";
+    (data.supporting_modules || []).forEach(function (m) {
+      var desc = String(m.description || m.title || "");
+      var files = m.files || [];
+      var paths = files
+        .map(function (f) {
+          return f.path;
+        })
+        .filter(Boolean)
+        .slice(0, 8);
+      var pathHtml = paths.length
+        ? '<ul class="small text-muted mb-0 ps-3">' +
+          paths
+            .map(function (p) {
+              return "<li><code>" + esc(p) + "</code></li>";
+            })
+            .join("") +
+          (files.length > paths.length
+            ? "<li>… +" + (files.length - paths.length) + " more</li>"
+            : "") +
+          "</ul>"
+        : m.file_count
+          ? '<p class="small text-muted mb-0">' + esc(m.file_count) + " files</p>"
+          : "";
+      modCards +=
+        '<div class="se-ref-item">' +
+        '<div class="se-ref-item-top">' +
+        '<a class="se-ref-id" href="/modules/' +
+        esc(m.id) +
+        '"' +
+        linkBlank() +
+        ">#" +
+        esc(m.id) +
+        "</a>" +
+        "<strong class=\"small\">" +
+        esc(m.title || m.slug || "Module") +
+        "</strong>" +
+        '<span class="se-ref-cat">' +
+        esc(m.category || "module") +
+        "</span>" +
+        '<span class="se-ref-actions">' +
+        '<button type="button" class="se-info-btn" data-se-module-info="' +
+        esc(m.id) +
+        '" title="View module details" aria-label="View module #' +
+        esc(m.id) +
+        ' details">' +
+        '<i class="fas fa-info-circle" aria-hidden="true"></i></button>' +
+        "</span>" +
+        "</div>" +
+        '<p class="se-ref-text">' +
+        esc(desc) +
+        "</p>" +
+        pathHtml +
+        "</div>";
+    });
+    if (!modCards) {
+      modCards = '<div class="se-ref-empty">No module citations for this answer.</div>';
+    }
+
+    var claims = data.unsupported_claims || [];
+    var claimsHtml = "";
+    if (claims.length) {
+      claimsHtml =
+        '<div class="alert alert-warning py-2 small mt-3 mb-0">' +
+        '<div class="fw-semibold mb-1"><i class="fas fa-exclamation-triangle me-1"></i>Unsupported claims</div><ul class="mb-0 ps-3">' +
+        claims
+          .map(function (c) {
+            return "<li>" + esc(c) + "</li>";
+          })
+          .join("") +
+        "</ul></div>";
+    }
+
+    var timing = (data.metadata && data.metadata.timing) || {};
+    var timingPill = timing.total_ms
+      ? '<span class="se-pill se-pill-muted"><i class="fas fa-stopwatch" aria-hidden="true"></i> ' +
+        esc(timing.total_ms) +
+        " ms" +
+        (timing.llm_ms ? " · LLM " + esc(timing.llm_ms) + " ms" : "") +
+        "</span>"
+      : "";
+
+    var statusPill = grounded
+      ? '<span class="se-pill se-pill-ok"><i class="fas fa-check-circle" aria-hidden="true"></i> Grounded</span>'
+      : '<span class="se-pill se-pill-warn"><i class="fas fa-exclamation-triangle" aria-hidden="true"></i> Ungrounded</span>';
+
+    var questionEcho = data.question
+      ? '<div class="se-question-echo"><span class="fw-semibold text-gray-700">Q:</span> ' +
+        esc(data.question) +
+        "</div>"
+      : "";
+
+    resultEl.innerHTML =
+      '<div class="card se-answer-card' +
+      (grounded ? "" : " is-ungrounded") +
+      '">' +
+      '<div class="se-answer-accent" aria-hidden="true"></div>' +
+      '<div class="card-body p-4">' +
+      '<div class="se-answer-meta">' +
+      statusPill +
+      '<span class="se-pill se-pill-info"><i class="fas fa-chart-line" aria-hidden="true"></i> Confidence ' +
+      esc(confLabel(data.confidence)) +
+      "</span>" +
+      '<span class="se-pill se-pill-muted"><i class="fas fa-database" aria-hidden="true"></i> log #' +
+      esc(data.log_id || "—") +
+      "</span>" +
+      timingPill +
+      "</div>" +
+      questionEcho +
+      '<div class="se-answer-body">' +
+      esc(data.answer) +
+      "</div>" +
+      claimsHtml +
+      '<div class="se-section-label mb-2 mt-3">Quick references</div>' +
+      '<div class="se-ref-chips">' +
+      '<span class="small text-muted me-1 align-self-center">Memories</span>' +
+      chipLinks(memIds, "/memories/", "") +
+      '<span class="small text-muted ms-2 me-1 align-self-center">Modules</span>' +
+      chipLinks(modIds, "/modules/", "se-chip-mod") +
+      "</div>" +
+      '<div class="row g-3">' +
+      '<div class="col-lg-6">' +
+      '<div class="se-ref-col-title"><i class="fas fa-brain text-primary" aria-hidden="true"></i> References — Memories</div>' +
+      memCards +
+      "</div>" +
+      '<div class="col-lg-6">' +
+      '<div class="se-ref-col-title"><i class="fas fa-cubes text-info" aria-hidden="true"></i> References — Modules</div>' +
+      modCards +
+      "</div>" +
+      "</div></div></div>";
+
+    rawEl.textContent = JSON.stringify(data, null, 2);
+    updateVisuals(data);
+    try {
+      resultEl.scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (e) {}
+  }
+
+  function renderHistory(rows) {
+    if (!rows || !rows.length) {
+      historyEl.innerHTML =
+        '<div class="se-ref-empty mb-0">No logged Q&amp;A for this project yet.</div>';
+      return;
+    }
+    var html =
+      '<div class="table-responsive"><table class="table table-hover align-middle mb-0">' +
+      "<thead><tr><th>When</th><th>Question</th><th>Answer</th><th>Status</th>" +
+      "<th>Memories</th><th>Modules</th><th>Source</th></tr></thead><tbody>";
+    rows.forEach(function (r) {
+      var mems =
+        (r.supporting_memory_ids || [])
+          .slice(0, 8)
+          .map(function (i) {
+            return "#" + i;
+          })
+          .join(", ") || "—";
+      var mods =
+        (r.supporting_module_ids || [])
+          .slice(0, 8)
+          .map(function (i) {
+            return "#" + i;
+          })
+          .join(", ") || "—";
+      var status = r.grounded
+        ? '<span class="se-pill se-pill-ok">Grounded</span>'
+        : '<span class="se-pill se-pill-warn">Ungrounded</span>';
+      html +=
+        '<tr class="se-history-row" data-se-log-id="' +
+        esc(r.id) +
+        '" role="button" tabindex="0" title="Load this Q&A into Latest result">' +
+        '<td class="small text-nowrap text-muted">' +
+        esc(r.created_at) +
+        "</td>" +
+        '<td class="se-history-q">' +
+        esc(String(r.question || "").slice(0, 120)) +
+        "</td>" +
+        '<td class="se-history-a">' +
+        esc(String(r.answer || "").slice(0, 140)) +
+        "</td>" +
+        "<td>" +
+        status +
+        "</td>" +
+        '<td class="small">' +
+        esc(mems) +
+        "</td>" +
+        '<td class="small">' +
+        esc(mods) +
+        "</td>" +
+        '<td><span class="se-pill se-pill-muted">' +
+        esc(r.source) +
+        "</span></td>" +
+        "</tr>";
+    });
+    html += "</tbody></table></div>";
+    historyEl.innerHTML = html;
+  }
+
+  async function loadLogIntoResult(logId) {
+    if (!logId) return;
+    showFlash(null, "");
+    setLoading(true);
+    resultEl.innerHTML =
+      '<div class="text-center text-muted py-5 w-100">' +
+      '<div class="spinner-border text-primary mb-3" role="status" aria-hidden="true"></div>' +
+      '<div class="fw-semibold text-gray-700">Loading saved Q&amp;A…</div>' +
+      '<div class="small mt-1">Restoring the logged answer and references.</div>' +
+      "</div>";
+    try {
+      var res = await fetch(
+        "/api/search-engine/logs/" + encodeURIComponent(logId),
+        { credentials: "same-origin", headers: { Accept: "application/json" } }
+      );
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+      if (questionEl && data.question) questionEl.value = data.question;
+      if (projectEl && data.project) {
+        var opt;
+        for (var i = 0; i < projectEl.options.length; i++) {
+          if (projectEl.options[i].value === data.project) {
+            opt = projectEl.options[i];
+            break;
+          }
+        }
+        if (opt) projectEl.value = data.project;
+      }
+      renderResult(data);
+      showFlash("success", "Loaded saved Q&A");
+      if (window.history && window.history.replaceState && data.project) {
+        var url = new URL(window.location.href);
+        url.searchParams.set("project", data.project);
+        window.history.replaceState({}, "", url.pathname + "?" + url.searchParams.toString());
+      }
+    } catch (err) {
+      resultEl.innerHTML =
+        '<div class="alert alert-danger shadow-sm mb-0"><i class="fas fa-exclamation-circle me-1"></i>' +
+        esc(err.message || err) +
+        "</div>";
+      updateVisuals(null);
+      showFlash("danger", err.message || String(err));
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  function historyRowFromEvent(ev) {
+    var row = ev.target.closest("tr[data-se-log-id]");
+    if (!row || !historyEl.contains(row)) return null;
+    if (ev.target.closest("a, button, input, select, textarea")) return null;
+    return row;
+  }
+
+  historyEl.addEventListener("click", function (ev) {
+    var row = historyRowFromEvent(ev);
+    if (!row) return;
+    ev.preventDefault();
+    loadLogIntoResult(row.getAttribute("data-se-log-id"));
+  });
+
+  historyEl.addEventListener("keydown", function (ev) {
+    if (ev.key !== "Enter" && ev.key !== " ") return;
+    var row = historyRowFromEvent(ev);
+    if (!row) return;
+    ev.preventDefault();
+    loadLogIntoResult(row.getAttribute("data-se-log-id"));
+  });
+
+  async function loadHistory() {
+    var project = projectEl ? projectEl.value : "";
+    if (!project) {
+      historyEl.innerHTML =
+        '<div class="se-ref-empty mb-0">Select a project to load recent Q&amp;A.</div>';
+      return;
+    }
+    try {
+      var res = await fetch(
+        "/api/search-engine/history?project=" + encodeURIComponent(project) + "&limit=20",
+        { credentials: "same-origin" }
+      );
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || res.statusText);
+      renderHistory(data.logs || []);
+    } catch (err) {
+      historyEl.innerHTML =
+        '<div class="alert alert-danger mb-0 py-2 small">Could not load history: ' +
+        esc(err.message || err) +
+        "</div>";
+    }
+  }
+
+  function beginStreamShell(question) {
+    resultEl.innerHTML =
+      '<div class="card se-answer-card">' +
+      '<div class="se-answer-accent" aria-hidden="true"></div>' +
+      '<div class="card-body p-4">' +
+      '<div class="se-answer-meta">' +
+      '<span class="se-pill se-pill-info" id="se-stream-stage-pill"><i class="fas fa-spinner fa-spin" aria-hidden="true"></i> Streaming…</span>' +
+      "</div>" +
+      (question
+        ? '<div class="se-question-echo"><span class="fw-semibold text-gray-700">Q:</span> ' +
+          esc(question) +
+          "</div>"
+        : "") +
+      '<div class="se-answer-body" id="se-stream-answer"></div>' +
+      '<div class="small text-muted mt-2" id="se-stream-partials"></div>' +
+      "</div></div>";
+  }
+
+  function appendStreamDelta(text) {
+    var el = document.getElementById("se-stream-answer");
+    if (!el || !text) return;
+    el.textContent = (el.textContent || "") + text;
+  }
+
+  function appendStreamPartial(source, notes) {
+    var el = document.getElementById("se-stream-partials");
+    if (!el || !notes) return;
+    var label = source === "modules" ? "Modules" : "Memories";
+    var block = document.createElement("div");
+    block.className = "mb-2";
+    block.innerHTML =
+      '<span class="fw-semibold">' +
+      esc(label) +
+      " analysis:</span> " +
+      esc(String(notes).slice(0, 400)) +
+      (String(notes).length > 400 ? "…" : "");
+    el.appendChild(block);
+  }
+
+  async function consumeSse(response, handlers) {
+    if (!response.body || !response.body.getReader) {
+      throw new Error("Streaming not supported in this browser");
+    }
+    var reader = response.body.getReader();
+    var decoder = new TextDecoder();
+    var buffer = "";
+    while (true) {
+      var chunk = await reader.read();
+      if (chunk.done) break;
+      buffer += decoder.decode(chunk.value, { stream: true });
+      var parts = buffer.split("\n\n");
+      buffer = parts.pop() || "";
+      for (var i = 0; i < parts.length; i++) {
+        var block = parts[i].trim();
+        if (!block) continue;
+        var eventName = "message";
+        var dataLines = [];
+        block.split("\n").forEach(function (line) {
+          if (line.indexOf("event:") === 0) {
+            eventName = line.slice(6).trim();
+          } else if (line.indexOf("data:") === 0) {
+            dataLines.push(line.slice(5).trim());
+          }
+        });
+        var raw = dataLines.join("\n");
+        var data = {};
+        try {
+          data = raw ? JSON.parse(raw) : {};
+        } catch (e) {
+          data = { raw: raw };
+        }
+        if (handlers[eventName]) handlers[eventName](data);
+      }
+    }
+  }
+
+  form.addEventListener("submit", async function (ev) {
+    ev.preventDefault();
+    showFlash(null, "");
+    var project = projectEl ? projectEl.value.trim() : "";
+    var question = (questionEl.value || "").trim();
+    if (!project) {
+      showFlash("danger", "Select a project.");
+      return;
+    }
+    if (!question) {
+      showFlash("danger", "Enter a question.");
+      return;
+    }
+    beginStreamShell(question);
+    setLoading(true, "Retrieving memories & modules…");
+    try {
+      var res = await fetch("/api/search-engine/stream", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {
+          "Content-Type": "application/json",
+          Accept: "text/event-stream",
+        },
+        body: JSON.stringify({
+          project: project,
+          question: question,
+          source: "ui",
+          include_history: true,
+        }),
+      });
+      if (!res.ok) {
+        var errBody = {};
+        try {
+          errBody = await res.json();
+        } catch (e) {}
+        throw new Error(errBody.error || "HTTP " + res.status);
+      }
+      var finalData = null;
+      var streamError = null;
+      await consumeSse(res, {
+        stage: function (data) {
+          setStage(data.message || data.stage || "Working…");
+        },
+        partial: function (data) {
+          appendStreamPartial(data.source, data.notes);
+        },
+        delta: function (data) {
+          appendStreamDelta(data.text || "");
+        },
+        done: function (data) {
+          finalData = data;
+        },
+        error: function (data) {
+          streamError = data;
+          if (data.result && data.result.stop_reason === "no_evidence") {
+            finalData = data.result;
+            streamError = null;
+          }
+        },
+      });
+      if (streamError && !finalData) {
+        throw new Error(streamError.error || "Search Engine stream failed");
+      }
+      if (!finalData) throw new Error("No result from stream");
+      renderResult(finalData);
+      if (finalData.history) renderHistory(finalData.history);
+      else await loadHistory();
+      showFlash("success", "Answer ready");
+      if (window.history && window.history.replaceState) {
+        var url = new URL(window.location.href);
+        url.searchParams.set("project", project);
+        window.history.replaceState({}, "", url.pathname + "?" + url.searchParams.toString());
+      }
+    } catch (err) {
+      resultEl.innerHTML =
+        '<div class="alert alert-danger shadow-sm mb-0"><i class="fas fa-exclamation-circle me-1"></i>' +
+        esc(err.message || err) +
+        "</div>";
+      updateVisuals(null);
+      showFlash("danger", err.message || String(err));
+    } finally {
+      setLoading(false);
+    }
+  });
+
+  if (projectEl) {
+    projectEl.addEventListener("change", function () {
+      loadHistory();
+      if (window.history && window.history.replaceState) {
+        var url = new URL(window.location.href);
+        if (projectEl.value) url.searchParams.set("project", projectEl.value);
+        else url.searchParams.delete("project");
+        window.history.replaceState({}, "", url.pathname + (url.search || ""));
+      }
+    });
+  }
+  if (refreshBtn) refreshBtn.addEventListener("click", loadHistory);
+
+  form.querySelectorAll("[data-se-example]").forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      var example = chip.getAttribute("data-se-example") || "";
+      if (!questionEl || !example) return;
+      questionEl.value = example;
+      questionEl.focus();
+    });
+  });
+})();
+</script>

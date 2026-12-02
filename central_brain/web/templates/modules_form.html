@@ -1,0 +1,48 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">{{heading}}</h1>
+  <a href="/modules" class="btn btn-outline-secondary btn-sm">Back to index</a>
+</div>
+<form method="post" action="{{form_action}}" class="card shadow">
+  <div class="card-body">
+    {{project_field}}
+    <div class="mb-3">
+      <label for="slug" class="form-label">Slug</label>
+      <input id="slug" name="slug" type="text" class="form-control" value="{{slug}}" required
+             pattern="[a-z0-9]+(?:-[a-z0-9]+)*" placeholder="jwt-auth" {{slug_readonly}} />
+      <div class="form-text">Lowercase letters, digits, hyphens. Unique per project.</div>
+    </div>
+    <div class="mb-3">
+      <label for="title" class="form-label">Title</label>
+      <input id="title" name="title" type="text" class="form-control" value="{{title}}" required />
+    </div>
+    <div class="mb-3">
+      <label for="description" class="form-label">Description</label>
+      <textarea id="description" name="description" class="form-control" rows="3">{{description}}</textarea>
+    </div>
+    <div class="row">
+      <div class="col-md-4 mb-3">
+        <label for="category" class="form-label">Category</label>
+        <select id="category" name="category" class="form-select">{{category_options}}</select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label for="stack" class="form-label">Stack</label>
+        <select id="stack" name="stack" class="form-select">{{stack_options}}</select>
+      </div>
+      <div class="col-md-4 mb-3">
+        <label for="version" class="form-label">Version</label>
+        <input id="version" name="version" type="text" class="form-control" value="{{version}}" />
+      </div>
+    </div>
+    <div class="mb-3">
+      <label for="status" class="form-label">Status</label>
+      <select id="status" name="status" class="form-select">{{status_options}}</select>
+    </div>
+    <div class="mb-3">
+      <label for="incorporate_notes" class="form-label">Incorporate notes</label>
+      <textarea id="incorporate_notes" name="incorporate_notes" class="form-control" rows="5"
+                placeholder="How to wire this module into another project…">{{incorporate_notes}}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">{{submit_label}}</button>
+  </div>
+</form>
+{{extra}}

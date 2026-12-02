@@ -1,0 +1,68 @@
+# Generic CI pipeline for CentralBrain (host-agnostic template).
+# Map these steps to GitLab CI, Azure Pipelines, Jenkins, or a local runner.
+#
+# Constraints:
+#   - disposable test DB only (throwaway credentials; never a production database)
+#   - never read a production .env
+#   - do not retag a production :local image as a side effect
+#   - no image push until a registry is chosen
+
+pipeline:
+  image: python:3.12
+  services:
+    - name: pgvector/pgvector:pg16
+      alias: postgres
+      env:
+        POSTGRES_USER: centralbrain
+        POSTGRES_PASSWORD: change-me
+        POSTGRES_DB: centralbrain_test
+  variables:
+    CENTRALBRAIN_TEST_DATABASE_URL: postgresql://centralbrain:change-me@postgres:5432/centralbrain_test
+    # The service port inside the job network is 5432 on hostname "postgres".
+  stages:
+    - lint
+    - types
+    - test
+    - build
+    - scan
+    # - publish   # omitted until a registry is chosen
+
+  lint:
+    stage: lint
+    script:
+      - python -m pip install "ruff>=0.6"
+      - python -m ruff check central_brain tests scripts
+
+  types:
+    stage: types
+    script:
+      - python -m pip install "mypy>=1.13"
+      - python -m mypy
+
+  test:
+    stage: test
+    script:
+      - python -m pip install -r requirements.txt -e ".[dev]"
+      - python -m pytest -q
+
+  build:
+    stage: build
+    script:
+      - docker build -t "centralbrain-app:${CI_COMMIT_SHORT_SHA}" -t "centralbrain-app:${CI_PROJECT_VERSION}" .
+      - docker build -f docker-allinone/Dockerfile -t "centralbrain:${CI_COMMIT_SHORT_SHA}" -t "centralbrain:${CI_PROJECT_VERSION}" .
+    artifacts:
+      # Keep image IDs or a digest file for a future publish stage; do not push.
+      when: on_success
+
+  scan:
+    stage: scan
+    allow_failure: true
+    script:
+      - docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 "centralbrain-app:${CI_COMMIT_SHORT_SHA}"
+      - docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 "centralbrain:${CI_COMMIT_SHORT_SHA}"
+
+  # publish:
+  #   stage: publish
+  #   when: manual
+  #   script:
+  #     - echo "Not enabled. Choose a registry, then docker tag + docker push."

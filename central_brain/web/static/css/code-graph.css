@@ -1,0 +1,18 @@
+/* CentralBrain code graph (3.10.0). */
+.code-graph {
+  width: 100%;
+  height: 480px;
+  background: #f8f9fc;
+  border-top: 1px solid #e3e6f0;
+}
+.code-graph-path-text {
+  font-family: SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  font-size: 0.9rem;
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 0;
+}
+.code-graph-form .form-row {
+  align-items: end;
+}
+.code-graph-hops { width: 5rem; }

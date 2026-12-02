@@ -1,0 +1,438 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">Cognitive Memory</h1>
+  <a href="/learning" class="btn btn-sm btn-primary shadow-sm">Learning &amp; Adaptation</a>
+</div>
+<p class="text-muted mb-4">See how memories connect for a project, check freshness and conflicts, and ask a question answered only from stored memories (does not change any memory).</p>
+
+  <div class="row mb-4">
+    <div class="col-lg-5 mb-3">
+      <div class="card shadow h-100">
+        <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Project</h6></div>
+        <div class="card-body">
+      <form method="get" action="/cognitive" class="row g-2 align-items-end">
+        <div class="col-8">
+          {{project_field_stats}}
+        </div>
+        <div class="col-4">
+          <button class="btn btn-outline-secondary w-100" type="submit">Load</button>
+        </div>
+      </form>
+        </div>
+      </div>
+    </div>
+    <div class="col-lg-7 mb-3">
+      <div class="card shadow h-100">
+        <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Reason</h6></div>
+        <div class="card-body">
+      <form method="post" action="/cognitive/reason">
+        <div class="mb-2">
+          {{project_field_reason}}
+        </div>
+        <div class="mb-2">
+          <textarea class="form-control" name="question" rows="3" required placeholder="Ask a project question…">{{question}}</textarea>
+        </div>
+        <button class="btn btn-primary" type="submit">Reason</button>
+      </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {{stats_dashboard}}
+
+  <div class="card shadow mb-4 brain-card">
+    <div class="card-body">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+        <h2 class="h5 mb-0">Memory brain</h2>
+        <span class="small text-muted" id="graph-meta">{{graph_hint}}</span>
+      </div>
+      <div id="graph-empty-alert" class="alert alert-warning py-2 small d-none mb-2" role="status"></div>
+      <div id="graph-legend" class="d-flex flex-wrap gap-2 small mb-2"></div>
+      <div id="memory-graph" class="memory-graph memory-brain border-0 rounded"></div>
+      <p class="small text-muted mt-2 mb-0">
+        Neurons = memories (size = importance; lobes = category). Synapses = links.
+        Hover for content · click to open. Edge hues:
+        <span class="text-danger">contradicts</span>,
+        <span class="text-success">supports</span>,
+        <span class="text-primary">depends_on</span>.
+      </p>
+    </div>
+  </div>
+
+  <h2 class="h5">Reason result</h2>
+  {{reason_block}}
+  <details class="mb-3">
+    <summary class="small text-muted">Raw reason JSON</summary>
+    <pre class="bg-light border rounded p-3 small mt-2">{{result_json}}</pre>
+  </details>
+
+  <details class="mb-3">
+    <summary class="small text-muted">Raw project stats JSON</summary>
+    <pre class="bg-light border rounded p-3 small mt-2">{{stats_json}}</pre>
+  </details>
+</div>
+
+<script type="application/json" id="cognitive-stats-data">{{stats_data_json}}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script src="https://unpkg.com/vis-network@9.1.9/standalone/umd/vis-network.min.js"></script>
+<script>
+(function () {
+  const CHART_COLORS = [
+    "#0d6efd", "#198754", "#fd7e14", "#6f42c1", "#20c997",
+    "#0dcaf0", "#dc3545", "#6c757d", "#ffc107", "#adb5bd"
+  ];
+
+  const statsEl = document.getElementById("cognitive-stats-data");
+  let stats = {};
+  try { stats = JSON.parse(statsEl ? statsEl.textContent : "{}"); } catch (e) { stats = {}; }
+
+  function chartColors(n) {
+    return Array.from({ length: n }, (_, i) => CHART_COLORS[i % CHART_COLORS.length]);
+  }
+
+  function emptyChartNote(canvasId, message) {
+    const el = document.getElementById(canvasId);
+    if (!el) return;
+    const wrap = el.parentElement;
+    if (!wrap) return;
+    wrap.innerHTML = '<p class="text-muted small mb-0 py-4 text-center">' + message + "</p>";
+  }
+
+  function doughnut(canvasId, labels, values) {
+    const el = document.getElementById(canvasId);
+    if (!el) return;
+    if (!labels.length) {
+      emptyChartNote(canvasId, "No data");
+      return;
+    }
+    new Chart(el, {
+      type: "doughnut",
+      data: {
+        labels: labels,
+        datasets: [{ data: values, backgroundColor: chartColors(labels.length), borderWidth: 1 }]
+      },
+      options: {
+        plugins: { legend: { position: "bottom", labels: { boxWidth: 12, font: { size: 11 } } } },
+        maintainAspectRatio: false
+      }
+    });
+  }
+
+  function bar(canvasId, labels, values, emptyMsg) {
+    const el = document.getElementById(canvasId);
+    if (!el) return;
+    if (!labels.length || values.every(v => !v)) {
+      emptyChartNote(canvasId, emptyMsg || "No data");
+      return;
+    }
+    new Chart(el, {
+      type: "bar",
+      data: {
+        labels: labels,
+        datasets: [{
+          label: "Count",
+          data: values,
+          backgroundColor: chartColors(labels.length),
+          borderWidth: 0
+        }]
+      },
+      options: {
+        plugins: { legend: { display: false } },
+        scales: {
+          y: { beginAtZero: true, ticks: { precision: 0 } },
+          x: { ticks: { font: { size: 11 } } }
+        },
+        maintainAspectRatio: false
+      }
+    });
+  }
+
+  if (stats && stats.project) {
+    const cat = stats.by_category || {};
+    doughnut("chart-category", Object.keys(cat), Object.values(cat));
+    const imp = stats.by_importance || {};
+    const impKeys = ["1", "2", "3", "4", "5"];
+    bar("chart-importance", impKeys.map(k => "Imp " + k), impKeys.map(k => imp[k] || 0));
+    const rel = stats.relationships || {};
+    bar("chart-relationships", Object.keys(rel), Object.values(rel), "No relationships yet");
+    const emb = stats.by_embedding_status || {};
+    doughnut("chart-embedding", Object.keys(emb), Object.values(emb));
+  }
+
+  const project = {{project_js}};
+  const focusId = {{focus_js}};
+  const container = document.getElementById("memory-graph");
+  const meta = document.getElementById("graph-meta");
+  const legend = document.getElementById("graph-legend");
+  const emptyAlert = document.getElementById("graph-empty-alert");
+
+  if (!project || !container || typeof vis === "undefined") {
+    if (meta && !project) meta.textContent = "Select a project to load the graph.";
+    return;
+  }
+
+  const categoryColors = {
+    architecture: "#5b8def",
+    decision: "#3ecf8e",
+    convention: "#f0a35e",
+    infrastructure: "#a78bfa",
+    workflow: "#94a3b8",
+    database: "#2dd4bf",
+    api: "#38bdf8",
+    bug: "#f87171",
+    preference: "#fbbf24",
+    other: "#64748b"
+  };
+  const edgeColors = {
+    contradicts: "#f87171",
+    supports: "#34d399",
+    supersedes: "#c084fc",
+    depends_on: "#60a5fa",
+    derived_from: "#fb923c",
+    related_to: "#94a3b8"
+  };
+
+  function truncate(s, n) {
+    s = (s || "").replace(/\s+/g, " ").trim();
+    return s.length > n ? s.slice(0, n - 1) + "…" : s;
+  }
+
+  /** Place category lobes around an ellipse (brain hemispheres). */
+  function placeBrainLobes(nodeObjs) {
+    const byCat = {};
+    nodeObjs.forEach(function (n) {
+      const c = n._category || "other";
+      if (!byCat[c]) byCat[c] = [];
+      byCat[c].push(n);
+    });
+    const cats = Object.keys(byCat).sort();
+    const rx = 320;
+    const ry = 220;
+    return nodeObjs.map(function (n) {
+      const cat = n._category || "other";
+      const lobeIndex = cats.indexOf(cat);
+      const lobeAngle = (lobeIndex / Math.max(cats.length, 1)) * Math.PI * 2 - Math.PI / 2;
+      const cx = Math.cos(lobeAngle) * rx;
+      const cy = Math.sin(lobeAngle) * ry;
+      const siblings = byCat[cat];
+      const i = siblings.indexOf(n);
+      const ring = 40 + Math.floor(i / 4) * 36;
+      const a = lobeAngle + ((i % 4) - 1.5) * 0.22;
+      return Object.assign({}, n, {
+        x: cx + Math.cos(a) * ring + (Math.random() - 0.5) * 18,
+        y: cy + Math.sin(a) * ring + (Math.random() - 0.5) * 18
+      });
+    });
+  }
+
+  /** Soft same-lobe threads so the brain looks connected even without links. */
+  function lobeThreads(nodeObjs) {
+    const byCat = {};
+    nodeObjs.forEach(function (n) {
+      const c = n._category || "other";
+      if (!byCat[c]) byCat[c] = [];
+      byCat[c].push(n.id);
+    });
+    const threads = [];
+    let tid = -1;
+    Object.keys(byCat).forEach(function (c) {
+      const ids = byCat[c];
+      for (let i = 0; i < ids.length - 1; i++) {
+        threads.push({
+          id: tid--,
+          from: ids[i],
+          to: ids[i + 1],
+          dashes: true,
+          color: { color: "rgba(148,163,184,0.28)", highlight: "rgba(148,163,184,0.55)" },
+          width: 1,
+          smooth: { type: "curvedCW", roundness: 0.35 },
+          title: "same lobe · " + c,
+          arrows: { to: { enabled: false } }
+        });
+      }
+      if (ids.length > 2) {
+        threads.push({
+          id: tid--,
+          from: ids[0],
+          to: ids[ids.length - 1],
+          dashes: true,
+          color: { color: "rgba(148,163,184,0.18)", highlight: "rgba(148,163,184,0.4)" },
+          width: 1,
+          smooth: { type: "curvedCCW", roundness: 0.45 },
+          title: "same lobe · " + c,
+          arrows: { to: { enabled: false } }
+        });
+      }
+    });
+    return threads;
+  }
+
+  fetch("/api/cognitive/graph?project=" + encodeURIComponent(project))
+    .then(function (r) { return r.json(); })
+    .then(function (data) {
+      if (data.error) {
+        if (meta) meta.textContent = data.error;
+        return;
+      }
+      const m = data.metadata || {};
+      const rawNodes = data.nodes || [];
+      const rawEdges = data.edges || [];
+      if (meta) {
+        meta.textContent = (m.node_count || 0) + " neurons · " + (m.edge_count || 0) + " synapses"
+          + (m.truncated ? " (truncated)" : "");
+      }
+
+      if (emptyAlert) {
+        if (!rawNodes.length) {
+          emptyAlert.classList.remove("d-none");
+          emptyAlert.textContent = "No active memories in this project.";
+        } else if (!rawEdges.length) {
+          emptyAlert.classList.remove("d-none");
+          emptyAlert.innerHTML =
+            "No explicit synapses yet — showing category lobes with faint threads. "
+            + "Add links via <code>memory_link_create</code> for solid synapses.";
+        } else {
+          emptyAlert.classList.add("d-none");
+        }
+      }
+
+      const catsUsed = {};
+      rawNodes.forEach(function (n) { catsUsed[n.category || "other"] = true; });
+      if (legend) {
+        legend.innerHTML = Object.keys(catsUsed).sort().map(function (c) {
+          const color = categoryColors[c] || categoryColors.other;
+          return '<span class="brain-lobe-badge" style="--lobe:' + color + '">' + c + "</span>";
+        }).join("");
+      }
+
+      let nodeObjs = rawNodes.map(function (n) {
+        const bg = categoryColors[n.category] || categoryColors.other;
+        const imp = Number(n.importance) || 3;
+        const focused = focusId && n.id === focusId;
+        return {
+          id: n.id,
+          _category: n.category || "other",
+          label: "#" + n.id,
+          title: truncate(n.label, 120) + "\n" + n.category + " · importance " + imp,
+          shape: "dot",
+          color: {
+            background: bg,
+            border: focused ? "#f8fafc" : "rgba(248,250,252,0.55)",
+            highlight: { background: bg, border: "#f8fafc" },
+            hover: { background: bg, border: "#f8fafc" }
+          },
+          borderWidth: focused ? 3 : 1.5,
+          font: { color: "#e2e8f0", size: 11, face: "system-ui,sans-serif", strokeWidth: 0 },
+          size: 10 + imp * 4,
+          value: imp
+        };
+      });
+
+      nodeObjs = placeBrainLobes(nodeObjs);
+
+      const hasEdges = rawEdges.length > 0;
+      const synapseEdges = rawEdges.map(function (e) {
+        const col = edgeColors[e.relationship] || edgeColors.related_to;
+        return {
+          id: e.id,
+          from: e.from,
+          to: e.to,
+          label: e.relationship,
+          font: { size: 9, color: "#cbd5e1", strokeWidth: 0, align: "middle" },
+          arrows: { to: { enabled: true, scaleFactor: 0.55 } },
+          color: { color: col, highlight: "#f8fafc", opacity: 0.9 },
+          title: e.relationship + " (conf " + e.confidence + ")",
+          width: e.relationship === "contradicts" ? 2.8 : 2,
+          smooth: { type: "dynamic", roundness: 0.4 }
+        };
+      });
+
+      const allEdges = hasEdges
+        ? synapseEdges
+        : lobeThreads(nodeObjs).concat(synapseEdges);
+
+      const nodes = new vis.DataSet(nodeObjs);
+      const edges = new vis.DataSet(allEdges);
+
+      const network = new vis.Network(container, { nodes: nodes, edges: edges }, {
+        interaction: {
+          hover: true,
+          tooltipDelay: 60,
+          navigationButtons: true,
+          keyboard: true,
+          zoomView: true,
+          dragNodes: true
+        },
+        nodes: {
+          scaling: { min: 12, max: 36 },
+          shadow: { enabled: true, color: "rgba(96,165,250,0.35)", size: 12, x: 0, y: 0 }
+        },
+        edges: {
+          selectionWidth: 2,
+          hoverWidth: 1.5,
+          shadow: { enabled: true, color: "rgba(148,163,184,0.25)", size: 6, x: 0, y: 0 }
+        },
+        physics: {
+          enabled: true,
+          solver: "forceAtlas2Based",
+          forceAtlas2Based: {
+            gravitationalConstant: -55,
+            centralGravity: 0.012,
+            springLength: 95,
+            springConstant: 0.06,
+            damping: 0.45,
+            avoidOverlap: 1
+          },
+          stabilization: { iterations: 160, fit: true },
+          maxVelocity: 30,
+          minVelocity: 0.4
+        },
+        layout: { improvedLayout: true, randomSeed: 42 }
+      });
+
+      network.once("stabilizationIterationsDone", function () {
+        network.setOptions({ physics: { enabled: true } });
+        network.fit({ animation: { duration: 500, easingFunction: "easeInOutQuad" }, padding: 48 });
+      });
+      network.on("click", function (params) {
+        if (params.nodes && params.nodes.length) {
+          window.open("/memories/" + params.nodes[0], "_blank", "noopener,noreferrer");
+        }
+      });
+      if (focusId && nodes.get(focusId)) {
+        network.focus(focusId, { scale: 1.25, animation: true });
+        network.selectNodes([focusId]);
+      }
+    })
+    .catch(function (err) {
+      if (meta) meta.textContent = "Failed to load graph: " + err;
+    });
+})();
+</script>
+<style>
+  .memory-brain {
+    height: 620px;
+    min-height: 480px;
+    background:
+      radial-gradient(ellipse 70% 55% at 50% 48%, rgba(59, 130, 246, 0.16), transparent 70%),
+      radial-gradient(ellipse 45% 40% at 30% 40%, rgba(167, 139, 250, 0.12), transparent 65%),
+      radial-gradient(ellipse 45% 40% at 70% 55%, rgba(45, 212, 191, 0.10), transparent 65%),
+      #0f172a;
+  }
+  .brain-card .card-body { background: #f8fafc; }
+  .brain-lobe-badge {
+    display: inline-block;
+    padding: 0.2rem 0.55rem;
+    border-radius: 999px;
+    background: color-mix(in srgb, var(--lobe) 22%, #fff);
+    color: #0f172a;
+    border: 1px solid color-mix(in srgb, var(--lobe) 55%, #94a3b8);
+    font-weight: 500;
+  }
+  .chart-box { height: 240px; position: relative; }
+  .stat-card .display-6 { font-size: 1.75rem; }
+  .vis-network:focus { outline: none; }
+  .vis-navigation {
+    filter: invert(0.85) hue-rotate(180deg);
+  }
+</style>

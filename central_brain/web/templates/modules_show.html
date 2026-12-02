@@ -1,0 +1,228 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">{{title}}</h1>
+  <div>
+    <a href="/modules/{{id}}/export" class="btn btn-success btn-sm">Download ZIP</a>
+    <!--cb:if module.write--><a href="/modules/{{id}}/edit" class="btn btn-outline-primary btn-sm">Edit</a><!--cb:endif-->
+    <a href="/modules" class="btn btn-outline-secondary btn-sm">Index</a>
+  </div>
+</div>
+<div class="card shadow mb-3">
+  <div class="card-body">
+    <p class="text-muted small mb-2">
+      Project <strong>{{project}}</strong> ·
+      Slug <strong>{{slug}}</strong> ·
+      Category <strong>{{category}}</strong> ·
+      Stack <strong>{{stack}}</strong> ·
+      Version <strong>{{version}}</strong> ·
+      Status <strong>{{status}}</strong> ·
+      Files <strong>{{file_count}}</strong>
+    </p>
+    <p class="mb-2" style="white-space: pre-wrap;">{{description}}</p>
+    <h2 class="h6 mt-3">Incorporate notes</h2>
+    <p class="mb-0" style="white-space: pre-wrap;">{{incorporate_notes}}</p>
+    <p class="text-muted small mt-3 mb-0">
+      Created {{created_at}} · Updated {{updated_at}}
+    </p>
+  </div>
+</div>
+<div class="card shadow mb-3" id="module-files-card" data-module-id="{{id}}">
+  <div class="card-body">
+    <div class="d-flex justify-content-between align-items-center mb-2">
+      <h2 class="h5 mb-0">Files</h2>
+      <!--cb:if module.write--><a href="/modules/{{id}}/files/new" class="btn btn-primary btn-sm">Add file</a><!--cb:endif-->
+    </div>
+    {{file_rows}}
+  </div>
+</div>
+<!--cb:if module.delete--><div class="card shadow border-danger">
+  <div class="card-body">
+    <h2 class="h5 text-danger">Delete</h2>
+    <form method="post" action="/modules/{{id}}/delete"
+          onsubmit="return confirm('Permanently delete this module and all its files?');">
+      <button type="submit" class="btn btn-outline-danger">Delete permanently</button>
+    </form>
+  </div>
+</div><!--cb:else--><p class="small text-muted cb-delete-locked"><i class="fas fa-lock me-1" aria-hidden="true"></i>Delete needs Project admin on {{project}}.</p><!--cb:endif-->
+
+<div class="modal fade" id="moduleFileModal" tabindex="-1" aria-labelledby="moduleFileModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg modal-dialog-scrollable">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h2 class="modal-title h5 mb-0" id="moduleFileModalLabel">
+          <i class="fas fa-file-alt text-primary me-2" aria-hidden="true"></i>File details
+        </h2>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body" id="module-file-modal-body">
+        <div class="text-center text-muted py-4">
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Loading…
+        </div>
+      </div>
+      <div class="modal-footer">
+        <a id="module-file-download" class="btn btn-outline-success btn-sm d-none" href="#">
+          <i class="fas fa-download me-1" aria-hidden="true"></i> Download
+        </a>
+<!--cb:if module.write--><a id="module-file-edit" class="btn btn-outline-secondary btn-sm d-none" href="#">
+          <i class="fas fa-pen me-1" aria-hidden="true"></i> Edit
+        </a><!--cb:endif-->
+        <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Close</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<style>
+  #module-file-modal-body .mod-file-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    margin-bottom: 0.85rem;
+  }
+  #module-file-modal-body .mod-file-pill {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 999px;
+    padding: 0.25rem 0.65rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    background: var(--cm-gray-200, #eaecf4);
+    color: var(--cm-gray-700, #6e707e);
+  }
+  #module-file-modal-body .mod-file-path {
+    font-weight: 700;
+    color: var(--cm-primary, #4e73df);
+    word-break: break-all;
+  }
+  #module-file-modal-body .mod-file-pre {
+    background: var(--cm-gray-100, #f8f9fc);
+    border: 1px solid var(--cm-gray-200, #eaecf4);
+    border-radius: 0.5rem;
+    padding: 1rem 1.1rem;
+    font-size: 0.85rem;
+    line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
+    max-height: min(55vh, 28rem);
+    overflow: auto;
+    margin: 0;
+  }
+</style>
+
+<script>
+(function () {
+  var card = document.getElementById("module-files-card");
+  var modalEl = document.getElementById("moduleFileModal");
+  var bodyEl = document.getElementById("module-file-modal-body");
+  var downloadLink = document.getElementById("module-file-download");
+  var editLink = document.getElementById("module-file-edit");
+  if (!card || !modalEl || !bodyEl) return;
+
+  var moduleId = card.getAttribute("data-module-id") || "";
+  var modal = null;
+
+  function getModal() {
+    if (modal) return modal;
+    if (!window.bootstrap || !bootstrap.Modal) return null;
+    modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+    return modal;
+  }
+
+  function esc(value) {
+    var d = document.createElement("div");
+    d.textContent = value == null ? "" : String(value);
+    return d.innerHTML;
+  }
+
+  function setLoading() {
+    bodyEl.innerHTML =
+      '<div class="text-center text-muted py-4">' +
+      '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>' +
+      "Loading file…</div>";
+    if (downloadLink) {
+      downloadLink.classList.add("d-none");
+      downloadLink.removeAttribute("href");
+    }
+    if (editLink) {
+      editLink.classList.add("d-none");
+      editLink.removeAttribute("href");
+    }
+  }
+
+  function renderFile(file) {
+    var content = file.content == null ? "" : String(file.content);
+    var size = new TextEncoder().encode(content).length;
+    bodyEl.innerHTML =
+      '<div class="mod-file-meta">' +
+      '<code class="mod-file-path">' +
+      esc(file.path || "") +
+      "</code>" +
+      '<span class="mod-file-pill">' +
+      esc(file.kind || "") +
+      "</span>" +
+      '<span class="mod-file-pill">' +
+      esc(size) +
+      " B</span>" +
+      '<span class="mod-file-pill">Updated ' +
+      esc(file.updated_at || "—") +
+      "</span>" +
+      "</div>" +
+      '<pre class="mod-file-pre">' +
+      esc(content) +
+      "</pre>";
+    if (downloadLink) {
+      downloadLink.href =
+        "/modules/" +
+        encodeURIComponent(moduleId) +
+        "/files/" +
+        encodeURIComponent(file.id) +
+        "/download";
+      downloadLink.classList.remove("d-none");
+    }
+    if (editLink) {
+      editLink.href =
+        "/modules/" +
+        encodeURIComponent(moduleId) +
+        "/files/" +
+        encodeURIComponent(file.id) +
+        "/edit";
+      editLink.classList.remove("d-none");
+    }
+  }
+
+  async function openDetails(fileId) {
+    var m = getModal();
+    if (!m || !fileId || !moduleId) return;
+    setLoading();
+    m.show();
+    try {
+      var res = await fetch(
+        "/api/modules/" +
+          encodeURIComponent(moduleId) +
+          "/files/" +
+          encodeURIComponent(fileId),
+        { credentials: "same-origin", headers: { Accept: "application/json" } }
+      );
+      var data = await res.json();
+      if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+      if (!data.file) throw new Error("File payload missing");
+      renderFile(data.file);
+    } catch (err) {
+      bodyEl.innerHTML =
+        '<div class="alert alert-danger mb-0"><i class="fas fa-exclamation-circle me-1"></i>' +
+        esc(err.message || err) +
+        "</div>";
+      if (downloadLink) downloadLink.classList.add("d-none");
+      if (editLink) editLink.classList.add("d-none");
+    }
+  }
+
+  card.addEventListener("click", function (ev) {
+    var btn = ev.target.closest("[data-module-file-id]");
+    if (!btn || !card.contains(btn)) return;
+    ev.preventDefault();
+    openDetails(btn.getAttribute("data-module-file-id"));
+  });
+})();
+</script>

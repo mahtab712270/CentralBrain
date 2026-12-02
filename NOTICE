@@ -1,0 +1,9 @@
+CentralBrain
+Copyright (c) Mahtab
+
+The optional client-side code indexer (code_indexer/, installed from requirements-indexer.txt and never shipped in
+the server image) runs these third-party tools:
+
+- Graphify (graphifyy), Apache License 2.0. https://pypi.org/project/graphifyy/
+- tree-sitter and tree-sitter-c-sharp, MIT License.
+- NetworkX, BSD 3-Clause License.

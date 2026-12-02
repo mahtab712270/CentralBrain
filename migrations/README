@@ -1,0 +1,12 @@
+Alembic migrations for CentralBrain.
+
+The first revision (0001_baseline) freezes the schema that
+`SchemaMixin._init_schema` / `_migrate_*` plus `search_engine.schema.ensure_schema`
+would produce on a fresh database, including default `vector(768)` columns.
+
+Do not run `alembic upgrade` against a live volume or against the host
+Postgres on port 5432. Existing databases should later be stamped after a
+rehearsal on a copy, not built from empty by this baseline.
+
+Online commands read `CENTRALBRAIN_DATABASE_URL` or `CENTRALBRAIN_DATABASE_URL`.
+`migrations/env.py` refuses connections to localhost/127.0.0.1/::1 port 5432.

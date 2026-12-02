@@ -1,0 +1,32 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">{{heading}}</h1>
+  <a href="/memories" class="btn btn-outline-secondary btn-sm">Back to index</a>
+</div>
+<form method="post" action="{{form_action}}" class="card shadow">
+  <div class="card-body">
+    {{project_field}}
+    <div class="mb-3">
+      <label for="category" class="form-label">Category</label>
+      <select id="category" name="category" class="form-select">{{category_options}}</select>
+    </div>
+    <div class="mb-3">
+      <label for="importance" class="form-label">Importance (1–5)</label>
+      <select id="importance" name="importance" class="form-select">{{importance_options}}</select>
+    </div>
+    <div class="mb-3">
+      <label for="source" class="form-label">Source</label>
+      <select id="source" name="source" class="form-select">{{source_options}}</select>
+    </div>
+    <div class="mb-3">
+      <label for="status" class="form-label">Status</label>
+      <select id="status" name="status" class="form-select">{{status_options}}</select>
+    </div>
+    <div class="mb-3">
+      <label for="content" class="form-label">Content</label>
+      <textarea id="content" name="content" class="form-control" rows="6" required>{{content}}</textarea>
+    </div>
+    {{claim_fields}}
+    <button type="submit" class="btn btn-primary">{{submit_label}}</button>
+  </div>
+</form>
+{{extra}}

@@ -1,0 +1,56 @@
+# Development overlay for the CentralBrain Compose files.
+#
+# Safe defaults: this file does not attach to a production stack on the same machine.
+# The `name: centralbrain-dev` field overrides the base file's `name: centralbrain`,
+# so even the following command cannot take over production ports or volumes:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build
+#
+# Ports: app 127.0.0.1:8766, pgAdmin 127.0.0.1:5051.
+# Postgres is still not published on the host.
+# /data is ./data-dev, not the production ./data directory.
+# The app image tag is centralbrain-app:dev, never :local.
+# Source bind mounts cover Python packages and migrations only — not .env or secrets.
+#
+# Cookie Secure is off (HTTP on localhost). Use a separate admin token in data-dev;
+# do not copy production tokens into the dev tree.
+
+name: centralbrain-dev
+
+services:
+  app:
+    build: .
+    image: centralbrain-app:dev
+    # !override replaces (not appends to) the base 127.0.0.1:8765 publish, so the
+    # dev app never tries to bind the production port.
+    ports: !override
+      - "127.0.0.1:8766:8765"
+    volumes:
+      - ./data-dev:/data
+      - ./central_brain:/app/central_brain
+      - ./scripts:/app/scripts
+      - ./migrations:/app/migrations
+      - ./alembic.ini:/app/alembic.ini:ro
+    environment:
+      CENTRALBRAIN_COOKIE_SECURE: "0"
+    healthcheck:
+      start_period: 180s
+
+  bootstrap:
+    volumes:
+      - ./docker/bootstrap/bootstrap.sh:/opt/centralbrain/bootstrap.sh:ro
+      - ./migrations/versions:/opt/centralbrain/migrations:ro
+      - ./data-dev:/data
+      - centralbrain-pg-backups:/backups
+
+  pgadmin:
+    ports: !override
+      - "127.0.0.1:5051:80"
+
+  backup:
+    volumes:
+      - ./docker/backup/backup-loop.sh:/opt/centralbrain/backup-loop.sh:ro
+      - ./data-dev:/data:ro
+      - centralbrain-pg-backups:/backups
+    environment:
+      BACKUP_DATA_DIR: /data

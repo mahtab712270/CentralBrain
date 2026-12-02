@@ -1,0 +1,4 @@
+# Keep shell scripts and Dockerfiles as LF even on Windows checkouts.
+*.sh text eol=lf
+Dockerfile text eol=lf
+**/Dockerfile text eol=lf

@@ -1,0 +1,21 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">Draft #{{id}}</h1>
+  <a href="/memories/drafts" class="btn btn-outline-secondary btn-sm">All drafts</a>
+</div>
+<div class="card shadow mb-3">
+  <div class="card-body">
+    <p><strong>Status:</strong> {{status}} &nbsp; <strong>Action:</strong> {{action}}</p>
+    <p><strong>Project:</strong> {{project}} &nbsp; <strong>Category:</strong> {{category}}
+       &nbsp; <strong>Importance:</strong> {{importance}} &nbsp; <strong>Source:</strong> {{source}}</p>
+    <p><strong>LLM model:</strong> {{llm_model}}</p>
+    <p><strong>Existing memory:</strong> {{existing_memory_id}}</p>
+    <h2 class="h6">Candidate content</h2>
+    <pre class="bg-light p-3 border rounded">{{content}}</pre>
+    <h2 class="h6">Decision reason</h2>
+    <p>{{decision_reason}}</p>
+    <h2 class="h6">Related</h2>
+    <table class="table table-sm"><thead><tr><th>ID</th><th>Sim</th><th>Source</th><th>Snippet</th></tr></thead>
+    <tbody>{{related_rows}}</tbody></table>
+    {{actions}}
+  </div>
+</div>

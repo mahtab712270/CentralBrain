@@ -1,0 +1,24 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">{{heading}}</h1>
+  <a href="/modules/{{module_id}}" class="btn btn-outline-secondary btn-sm">Back to module</a>
+</div>
+<form method="post" action="{{form_action}}" class="card shadow">
+  <div class="card-body">
+    <div class="mb-3">
+      <label for="path" class="form-label">Relative path</label>
+      <input id="path" name="path" type="text" class="form-control" value="{{path}}" required
+             placeholder="src/Auth/JwtService.cs" />
+      <div class="form-text">POSIX relative path (no .., no absolute paths).</div>
+    </div>
+    <div class="mb-3">
+      <label for="kind" class="form-label">Kind</label>
+      <select id="kind" name="kind" class="form-select">{{kind_options}}</select>
+    </div>
+    <div class="mb-3">
+      <label for="content" class="form-label">Content</label>
+      <textarea id="content" name="content" class="form-control font-monospace" rows="18"
+                style="font-size: 0.875rem;" required>{{content}}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">{{submit_label}}</button>
+  </div>
+</form>

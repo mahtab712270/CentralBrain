@@ -1,0 +1,190 @@
+<div class="card shadow mb-4" id="reprocess-card">
+  <div class="card-header py-3 d-flex justify-content-between align-items-center">
+    <h6 class="m-0 font-weight-bold text-primary">Reprocess jobs</h6>
+    <small class="text-muted">Upgrades existing memories to the 2.0 claim model (idempotent)</small>
+  </div>
+  <div class="card-body">
+    <div id="reprocess-live" class="mb-3 d-none">
+      <div class="d-flex justify-content-between mb-1">
+        <strong id="reprocess-live-title"></strong>
+        <span>
+          <span id="reprocess-live-status" class="badge bg-secondary"></span>
+          <button type="button" class="btn btn-sm btn-outline-danger ms-2" id="reprocess-cancel">Cancel</button>
+        </span>
+      </div>
+      <div class="progress mb-2" style="height: 1.25rem;">
+        <div id="reprocess-bar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%">0%</div>
+      </div>
+      <div id="reprocess-counters" class="small text-muted"></div>
+      <div class="table-responsive mt-2">
+        <table class="table table-sm mb-0" id="reprocess-summary"><tbody></tbody></table>
+      </div>
+    </div>
+    <div class="table-responsive">
+      <table class="table table-sm table-striped align-middle mb-0" id="reprocess-history">
+        <thead><tr><th>ID</th><th>Project</th><th>Steps</th><th>Dry run</th><th>Status</th><th>Progress</th><th>Changed</th><th>Failed</th><th>Created</th></tr></thead>
+        <tbody><tr><td colspan="9" class="text-muted">Loading…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<div class="modal fade" id="reprocessModal" tabindex="-1" aria-labelledby="reprocessModalLabel" aria-hidden="true">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title" id="reprocessModalLabel">Reprocess</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-2">Target: <strong id="reprocess-target"></strong></p>
+        <div class="form-check"><input class="form-check-input rp-step" type="checkbox" value="backfill" id="rp-backfill" checked><label class="form-check-label" for="rp-backfill"><strong>backfill</strong> — validity, verification, default stability, author</label></div>
+        <div class="form-check"><input class="form-check-input rp-step" type="checkbox" value="embeddings" id="rp-embeddings" checked><label class="form-check-label" for="rp-embeddings"><strong>embeddings</strong> — re-embed missing / stale vectors only</label></div>
+        <div class="form-check"><input class="form-check-input rp-step" type="checkbox" value="llm_enrich" id="rp-llm"><label class="form-check-label" for="rp-llm"><strong>llm_enrich</strong> — infer scope / stability / evidence kind</label></div>
+        <div class="alert alert-warning py-1 px-2 small mt-1 mb-2 d-none" id="rp-llm-warning">llm_enrich makes one LLM call per active memory (token cost). Never touches developer_confirmed rows; only fills empty/default fields.</div>
+        <div class="form-check"><input class="form-check-input rp-step" type="checkbox" value="conflicts" id="rp-conflicts" checked><label class="form-check-label" for="rp-conflicts"><strong>conflicts</strong> — open contradicts links + SUPERSEDE drafts (never auto-supersedes)</label></div>
+        <div class="form-check"><input class="form-check-input rp-step" type="checkbox" value="quality" id="rp-quality"><label class="form-check-label" for="rp-quality"><strong>quality</strong> — recompute evaluation / quality signals</label></div>
+        <hr>
+        <div class="form-check form-switch"><input class="form-check-input" type="checkbox" id="rp-dry-run"><label class="form-check-label" for="rp-dry-run">Dry run (count changes, write nothing)</label></div>
+        <div class="alert alert-danger py-1 px-2 small mt-2 mb-0 d-none" id="rp-error"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <button type="button" class="btn btn-warning" id="rp-start">Start</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var modalEl = document.getElementById('reprocessModal');
+  // bootstrap.bundle loads after the page body, so resolve the modal lazily.
+  var modal = {
+    show: function () { bootstrap.Modal.getOrCreateInstance(modalEl).show(); },
+    hide: function () { bootstrap.Modal.getOrCreateInstance(modalEl).hide(); }
+  };
+  var target = '';
+  var liveJob = null;
+  var timer = null;
+
+  function el(tag, text, cls) {
+    var e = document.createElement(tag);
+    if (text !== undefined && text !== null) e.textContent = String(text);
+    if (cls) e.className = cls;
+    return e;
+  }
+  function badgeClass(status) {
+    return {queued: 'bg-secondary', running: 'bg-primary', done: 'bg-success', failed: 'bg-danger', cancelled: 'bg-warning text-dark'}[status] || 'bg-secondary';
+  }
+  function api(method, url, body) {
+    var opts = {method: method, credentials: 'same-origin', headers: {'Accept': 'application/json'}};
+    if (body !== undefined) { opts.headers['Content-Type'] = 'application/json'; opts.body = JSON.stringify(body); }
+    return fetch(url, opts).then(function (r) {
+      return r.json().then(function (data) { if (!r.ok) throw new Error(data.error || ('HTTP ' + r.status)); return data; });
+    });
+  }
+
+  document.querySelectorAll('.js-reprocess').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      target = btn.getAttribute('data-project') || '';
+      document.getElementById('reprocess-target').textContent = target || 'All projects';
+      document.getElementById('rp-error').classList.add('d-none');
+      modal.show();
+    });
+  });
+  document.getElementById('rp-llm').addEventListener('change', function (e) {
+    document.getElementById('rp-llm-warning').classList.toggle('d-none', !e.target.checked);
+  });
+  document.getElementById('rp-start').addEventListener('click', function () {
+    var steps = Array.prototype.slice.call(document.querySelectorAll('.rp-step:checked')).map(function (c) { return c.value; });
+    var errBox = document.getElementById('rp-error');
+    if (!steps.length) { errBox.textContent = 'Select at least one step.'; errBox.classList.remove('d-none'); return; }
+    api('POST', '/api/admin/reprocess', {project: target, steps: steps, dry_run: document.getElementById('rp-dry-run').checked})
+      .then(function (data) { modal.hide(); track(data.job); loadHistory(); })
+      .catch(function (err) { errBox.textContent = err.message; errBox.classList.remove('d-none'); });
+  });
+  document.getElementById('reprocess-cancel').addEventListener('click', function () {
+    if (!liveJob) return;
+    api('POST', '/api/admin/reprocess/' + liveJob.id + '/cancel').then(function (d) { render(d.job); });
+  });
+
+  function render(job) {
+    liveJob = job;
+    document.getElementById('reprocess-live').classList.remove('d-none');
+    document.getElementById('reprocess-live-title').textContent =
+      'Job #' + job.id + ' — ' + (job.project === '*' ? 'All projects' : job.project) +
+      (job.pending_only ? ' (auto, pending only)' : '') + (job.dry_run ? ' (dry run)' : '');
+    var st = document.getElementById('reprocess-live-status');
+    st.textContent = job.status + (job.cancel_requested && job.status === 'running' ? ' (cancelling)' : '');
+    st.className = 'badge ' + badgeClass(job.status);
+    var pct = Math.round((job.progress || 0) * 100);
+    var bar = document.getElementById('reprocess-bar');
+    bar.style.width = pct + '%';
+    bar.textContent = pct + '%';
+    var active = job.status === 'queued' || job.status === 'running';
+    bar.classList.toggle('progress-bar-animated', active);
+    document.getElementById('reprocess-cancel').classList.toggle('d-none', !active);
+    document.getElementById('reprocess-counters').textContent =
+      job.processed + ' / ' + job.total + ' processed · ' + job.changed + ' changed · ' +
+      job.skipped + ' skipped · ' + job.failed + ' failed' + (job.error ? ' · error: ' + job.error : '');
+    var tbody = document.querySelector('#reprocess-summary tbody');
+    tbody.replaceChildren();
+    Object.keys(job.summary || {}).forEach(function (step) {
+      var s = job.summary[step];
+      var tr = el('tr');
+      tr.appendChild(el('td', step, 'fw-bold'));
+      tr.appendChild(el('td', 'processed ' + s.processed + ', changed ' + s.changed + ', skipped ' + s.skipped + ', failed ' + s.failed));
+      tr.appendChild(el('td', s.note || (s.errors && s.errors.length ? s.errors.length + ' error sample(s): ' + s.errors[0].error : ''), 'text-muted small'));
+      tbody.appendChild(tr);
+    });
+  }
+  function track(job) {
+    render(job);
+    if (timer) clearInterval(timer);
+    timer = setInterval(function () {
+      api('GET', '/api/admin/reprocess/' + job.id).then(function (d) {
+        render(d.job);
+        if (['done', 'failed', 'cancelled'].indexOf(d.job.status) >= 0) { clearInterval(timer); timer = null; loadHistory(); }
+      }).catch(function () {});
+    }, 2000);
+  }
+  function loadHistory() {
+    api('GET', '/api/admin/reprocess?limit=20').then(function (d) {
+      var tbody = document.querySelector('#reprocess-history tbody');
+      tbody.replaceChildren();
+      if (!d.jobs.length) { var tr0 = el('tr'); var td0 = el('td', 'No jobs yet.', 'text-muted'); td0.colSpan = 9; tr0.appendChild(td0); tbody.appendChild(tr0); return; }
+      d.jobs.forEach(function (j) {
+        var tr = el('tr');
+        var idCell = el('td');
+        var a = el('a', '#' + j.id);
+        a.href = '#';
+        a.addEventListener('click', function (e) { e.preventDefault(); track(j); });
+        idCell.appendChild(a);
+        tr.appendChild(idCell);
+        tr.appendChild(el('td', (j.project === '*' ? 'All projects' : j.project) + (j.pending_only ? ' (auto)' : '')));
+        tr.appendChild(el('td', (j.steps || []).join(', ')));
+        tr.appendChild(el('td', j.dry_run ? 'yes' : 'no'));
+        var stCell = el('td');
+        stCell.appendChild(el('span', j.status, 'badge ' + badgeClass(j.status)));
+        tr.appendChild(stCell);
+        tr.appendChild(el('td', Math.round((j.progress || 0) * 100) + '%'));
+        tr.appendChild(el('td', j.changed));
+        tr.appendChild(el('td', j.failed));
+        tr.appendChild(el('td', j.created_at, 'small text-muted'));
+        tbody.appendChild(tr);
+        if (!liveJob && (j.status === 'queued' || j.status === 'running')) track(j);
+      });
+    }).catch(function (err) {
+      var tbody = document.querySelector('#reprocess-history tbody');
+      tbody.replaceChildren();
+      var tr = el('tr');
+      var td = el('td', 'Could not load jobs: ' + err.message, 'text-danger');
+      td.colSpan = 9;
+      tr.appendChild(td);
+      tbody.appendChild(tr);
+    });
+  }
+  loadHistory();
+})();
+</script>

@@ -1,0 +1,93 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">Learning &amp; Adaptation</h1>
+  <a href="/cognitive" class="btn btn-sm btn-primary shadow-sm">Cognitive</a>
+</div>
+<p class="text-muted mb-4">Review how memories are used and approve ranking tweaks. Learning never changes memory text — you confirm every policy change.</p>
+
+<div class="card shadow mb-4">
+  <div class="card-body">
+    <form method="get" action="/learning" class="row g-2 align-items-end" id="learning-form">
+      <div class="col-md-6">
+        {{project_field}}
+      </div>
+      <div class="col-md-3">
+        <button class="btn btn-outline-secondary w-100" type="submit">Load</button>
+      </div>
+      <div class="col-md-3">
+        <button class="btn btn-primary w-100" type="submit" formaction="/learning/evaluate" formmethod="post" name="evaluate" value="1">Evaluate learning</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+{{status_dashboard}}
+
+<div class="row mb-4">
+  <div class="col-lg-7 mb-3">
+    <div class="card shadow h-100">
+      <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Events by type</h6></div>
+      <div class="card-body">
+        <div class="chart-box-lg"><canvas id="chart-events"></canvas></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5 mb-3">
+    <div class="card shadow h-100">
+      <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Active policies</h6></div>
+      <div class="card-body">
+        {{policies_block}}
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="card shadow mb-4">
+  <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Pending proposals</h6></div>
+  <div class="card-body">
+    {{proposals_block}}
+  </div>
+</div>
+
+<div class="card shadow mb-4">
+  <div class="card-header py-3"><h6 class="m-0 font-weight-bold text-primary">Evaluation result</h6></div>
+  <div class="card-body">
+    <details class="mb-3">
+      <summary class="small text-muted">Raw evaluation JSON</summary>
+      <pre class="bg-light border rounded p-3 small mt-2">{{eval_json}}</pre>
+    </details>
+    <details class="mb-0">
+      <summary class="small text-muted">Raw learning status JSON</summary>
+      <pre class="bg-light border rounded p-3 small mt-2">{{status_json}}</pre>
+    </details>
+  </div>
+</div>
+
+<script type="application/json" id="learning-status-data">{{status_data_json}}</script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const el = document.getElementById("learning-status-data");
+  let status = {};
+  try { status = JSON.parse(el ? el.textContent : "{}"); } catch (e) { status = {}; }
+  const byType = status.events_by_type || {};
+  const labels = Object.keys(byType);
+  const values = Object.values(byType);
+  const canvas = document.getElementById("chart-events");
+  if (canvas && labels.length) {
+    new Chart(canvas, {
+      type: "bar",
+      data: { labels: labels, datasets: [{ label: "Events", data: values }] },
+      options: {
+        indexAxis: "y",
+        plugins: { legend: { display: false } },
+        scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+        maintainAspectRatio: false
+      }
+    });
+  }
+})();
+</script>
+<style>
+  .chart-box-lg { height: 280px; position: relative; }
+  .stat-card .display-6 { font-size: 1.5rem; }
+</style>

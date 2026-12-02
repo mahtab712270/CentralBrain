@@ -1,0 +1,35 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">Search</h1>
+</div>
+<form method="get" action="/search" class="card shadow mb-4">
+  <div class="card-body row g-3">
+    <div class="col-md-4">
+      <label for="q" class="form-label">Query</label>
+      <input id="q" name="q" type="text" class="form-control" value="{{q}}" required />
+    </div>
+    <div class="col-md-2">
+      <label for="type" class="form-label">Type</label>
+      <select id="type" name="type" class="form-select">{{type_options}}</select>
+    </div>
+    <div class="col-md-2">
+      <label for="mode" class="form-label">Mode</label>
+      <select id="mode" name="mode" class="form-select">{{mode_options}}</select>
+    </div>
+    <div class="col-md-2">{{project_field}}</div>
+    <div class="col-md-2">
+      <label for="category" class="form-label">Category</label>
+      <select id="category" name="category" class="form-select">
+        <option value="">(any)</option>
+        {{category_options}}
+      </select>
+    </div>
+    <div class="col-12">
+      <button type="submit" class="btn btn-primary">Search</button>
+    </div>
+  </div>
+</form>
+<div class="card shadow mb-4">
+  <div class="card-body">
+    {{rows}}
+  </div>
+</div>

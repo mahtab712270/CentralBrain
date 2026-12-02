@@ -1,0 +1,12 @@
+<div class="card shadow">
+  <div class="card-body">
+    <h1 class="h4 text-gray-800">Token for <strong>{{username}}</strong></h1>
+    <div class="alert alert-warning">Copy this token now — it will not be shown again unless you regenerate.</div>
+    <div class="p-3 bg-dark text-white rounded token-box mb-3" id="token">{{token}}</div>
+    <p class="text-muted small">
+      Login: paste on <a href="/login">/login</a>.
+      Cursor: use as <code>Authorization: Bearer …</code> in <code>mcp.json</code>.
+    </p>
+    <a href="/users" class="btn btn-outline-secondary">Back to users</a>
+  </div>
+</div>

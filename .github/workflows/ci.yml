@@ -1,0 +1,74 @@
+# CentralBrain GitHub Actions workflow (quality gate: ruff, mypy, pytest, image builds).
+# The image push job is omitted on purpose; add one once you have chosen a registry.
+#
+# This workflow:
+#   - uses a disposable test database (port 55432, throwaway credentials)
+#   - never reads a production .env
+#   - tags images as centralbrain-app:<sha>/<version> and centralbrain:<sha>/<version>
+#   - fails the gate on ruff, mypy, or pytest failures
+
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  quality-gate:
+    name: Quality gate
+    runs-on: ubuntu-latest
+    env:
+      CENTRALBRAIN_TEST_DATABASE_URL: postgresql://centralbrain:change-me@127.0.0.1:55432/centralbrain_test
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: centralbrain
+          POSTGRES_PASSWORD: change-me
+          POSTGRES_DB: centralbrain_test
+        ports:
+          - 55432:5432
+        options: >-
+          --health-cmd "pg_isready -U centralbrain -d centralbrain_test"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+    steps:
+      - name: Check out
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dev tools and runtime deps
+        run: |
+          python -m pip install -U pip
+          python -m pip install -r requirements.txt
+          python -m pip install -e ".[dev]"
+
+      - name: Ruff
+        run: python -m ruff check central_brain tests scripts
+
+      - name: Mypy (pragmatic baseline)
+        run: python -m mypy
+
+      - name: Pytest
+        run: python -m pytest -q
+
+      - name: Build app image
+        run: docker build -t "centralbrain-app:${GITHUB_SHA::12}" -t "centralbrain-app:gate" .
+
+      - name: Build all-in-one image
+        run: docker build -f docker-allinone/Dockerfile -t "centralbrain:${GITHUB_SHA::12}" -t "centralbrain:gate" .
+
+      - name: Scan images (trivy, non-blocking HIGH/CRITICAL report)
+        continue-on-error: true
+        run: |
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 "centralbrain-app:gate"
+          docker run --rm -v /var/run/docker.sock:/var/run/docker.sock aquasec/trivy:latest image --scanners vuln --severity HIGH,CRITICAL --exit-code 0 "centralbrain:gate"
+
+      # Image push is intentionally omitted until a registry is chosen.

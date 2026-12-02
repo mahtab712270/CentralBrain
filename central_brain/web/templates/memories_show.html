@@ -1,0 +1,248 @@
+<style>
+  .mem-show-hero {
+    border: 0;
+    border-radius: 0.65rem;
+    overflow: hidden;
+    box-shadow: 0 0.15rem 1.1rem rgba(58, 59, 69, 0.1);
+  }
+  .mem-show-hero .mem-accent {
+    height: 4px;
+    background: linear-gradient(90deg, var(--cm-primary, #4e73df), var(--cm-info, #36b9cc));
+  }
+  .mem-show-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    margin-bottom: 1rem;
+  }
+  .mem-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    border-radius: 999px;
+    padding: 0.28rem 0.7rem;
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.2;
+  }
+  .mem-pill-primary { background: rgba(78, 115, 223, 0.12); color: var(--cm-primary, #4e73df); }
+  .mem-pill-muted { background: var(--cm-gray-200, #eaecf4); color: var(--cm-gray-700, #6e707e); }
+  .mem-pill-ok { background: rgba(28, 200, 138, 0.14); color: #12805a; }
+  .mem-pill-warn { background: rgba(246, 194, 62, 0.2); color: #9a7400; }
+  .mem-pill-danger { background: rgba(231, 74, 59, 0.12); color: #c0392b; }
+  .mem-pill-info { background: rgba(54, 185, 204, 0.14); color: #1a7f8f; }
+  .mem-content {
+    font-size: 1.05rem;
+    line-height: 1.65;
+    color: var(--cm-gray-900, #3a3b45);
+    white-space: pre-wrap;
+    margin: 0;
+  }
+  .mem-section-label {
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--cm-gray-600, #858796);
+    margin-bottom: 0.65rem;
+  }
+  .mem-dl {
+    display: grid;
+    grid-template-columns: 7.5rem 1fr;
+    gap: 0.4rem 0.85rem;
+    font-size: 0.86rem;
+    margin: 1.1rem 0 0;
+  }
+  .mem-dl dt { color: var(--cm-gray-600, #858796); font-weight: 600; margin: 0; }
+  .mem-dl dd { margin: 0; color: var(--cm-gray-800, #5a5c69); }
+
+  .mem-card {
+    border: 0;
+    border-radius: 0.65rem;
+    box-shadow: 0 0.15rem 1rem rgba(58, 59, 69, 0.08);
+  }
+  .mem-card .card-header {
+    background: linear-gradient(180deg, #fff 0%, #f8f9fc 100%);
+    border-bottom: 1px solid var(--cm-gray-200, #eaecf4);
+  }
+
+  .mem-rel-item {
+    display: flex;
+    gap: 0.85rem;
+    align-items: flex-start;
+    background: var(--cm-gray-100, #f8f9fc);
+    border: 1px solid var(--cm-gray-200, #eaecf4);
+    border-radius: 0.55rem;
+    padding: 0.85rem 1rem;
+    margin-bottom: 0.65rem;
+    text-decoration: none;
+    color: inherit;
+    cursor: pointer;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+  .mem-rel-item:hover,
+  .mem-rel-item:focus {
+    border-color: #c5d0f5;
+    box-shadow: 0 0.2rem 0.6rem rgba(78, 115, 223, 0.08);
+    color: inherit;
+    text-decoration: none;
+    outline: none;
+  }
+  .mem-rel-item:focus-visible {
+    box-shadow: 0 0 0 2px rgba(78, 115, 223, 0.35);
+  }
+  .mem-rel-dir {
+    flex: 0 0 auto;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 999px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff;
+    border: 1px solid var(--cm-gray-300, #dddfeb);
+    color: var(--cm-primary, #4e73df);
+  }
+  .mem-rel-item:hover .mem-rel-dir {
+    border-color: #c5d0f5;
+    background: #f0f3ff;
+  }
+  .mem-rel-body { flex: 1; min-width: 0; }
+  .mem-rel-top {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+    margin-bottom: 0.35rem;
+  }
+  .mem-rel-id {
+    font-weight: 700;
+    color: var(--cm-primary, #4e73df);
+    text-decoration: none;
+  }
+  .mem-rel-item:hover .mem-rel-id {
+    color: var(--cm-primary-dark, #2e59d9);
+  }
+  .mem-rel-snippet {
+    font-size: 0.84rem;
+    color: var(--cm-gray-700, #6e707e);
+    line-height: 1.45;
+    margin: 0;
+  }
+  .mem-rel-empty {
+    text-align: center;
+    padding: 1.5rem 1rem;
+    border: 1px dashed var(--cm-gray-300, #dddfeb);
+    border-radius: 0.55rem;
+    color: var(--cm-gray-500, #b7b9cc);
+    background: #fff;
+  }
+  .mem-rel-type-supports { background: rgba(28, 200, 138, 0.14); color: #12805a; }
+  .mem-rel-type-contradicts { background: rgba(231, 74, 59, 0.12); color: #c0392b; }
+  .mem-rel-type-depends_on { background: rgba(78, 115, 223, 0.12); color: var(--cm-primary, #4e73df); }
+  .mem-rel-type-related_to { background: rgba(54, 185, 204, 0.14); color: #1a7f8f; }
+  .mem-rel-type-derived_from { background: rgba(111, 66, 193, 0.12); color: #6f42c1; }
+  .mem-rel-type-supersedes { background: rgba(246, 194, 62, 0.2); color: #9a7400; }
+
+  .mem-eval-grid {
+    display: grid;
+    gap: 1rem;
+  }
+  @media (min-width: 768px) {
+    .mem-eval-grid { grid-template-columns: 1fr 1fr; }
+  }
+  .mem-danger-card {
+    border: 1px solid rgba(231, 74, 59, 0.25);
+    border-radius: 0.65rem;
+    box-shadow: 0 0.15rem 1rem rgba(231, 74, 59, 0.06);
+  }
+</style>
+
+<div class="d-sm-flex align-items-center justify-content-between mb-3">
+  <div>
+    <h1 class="h3 mb-1 text-gray-800">
+      <i class="fas fa-brain text-primary me-2" aria-hidden="true"></i>Memory #{{id}}
+    </h1>
+    <p class="text-muted small mb-0">Durable project fact with evaluation, relationships, and actions.</p>
+  </div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="/cognitive?project={{project}}&amp;focus={{id}}" class="btn btn-outline-secondary btn-sm">
+      <i class="fas fa-project-diagram me-1" aria-hidden="true"></i> Graph
+    </a>
+    <!--cb:if memory.write--><a href="/memories/{{id}}/edit" class="btn btn-outline-primary btn-sm">
+      <i class="fas fa-pen me-1" aria-hidden="true"></i> Edit
+    </a><!--cb:else--><span class="badge text-bg-light border align-self-center cb-readonly" title="Viewer on {{project}}: editing needs Editor">Viewer &middot; read only</span><!--cb:endif-->
+    <a href="/memories" class="btn btn-outline-secondary btn-sm">Index</a>
+  </div>
+</div>
+
+<div class="card mem-show-hero mb-4">
+  <div class="mem-accent" aria-hidden="true"></div>
+  <div class="card-body p-4">
+    <div class="mem-show-meta">
+      <span class="mem-pill mem-pill-primary"><i class="fas fa-folder" aria-hidden="true"></i> {{project}}</span>
+      <span class="mem-pill mem-pill-muted">{{category}}</span>
+      <span class="mem-pill mem-pill-info">{{source}}</span>
+      <span class="mem-pill mem-pill-muted">{{status}}</span>
+      <span class="mem-pill mem-pill-ok">Importance {{importance}}</span>
+      <span class="mem-pill mem-pill-muted">Confidence {{confidence}}</span>
+      <span class="mem-pill mem-pill-muted">Embed {{embedding_status}}</span>
+      {{claim_pills}}
+    </div>
+    <div class="mem-section-label">Content</div>
+    <p class="mem-content">{{content}}</p>
+    <dl class="mem-dl">
+      <dt>Created</dt><dd>{{created_at}}</dd>
+      <dt>Updated</dt><dd>{{updated_at}}</dd>
+      <dt>Superseded by</dt><dd>{{superseded_by}}</dd>
+      <dt>Embedding</dt><dd>{{embedding_model}} · v{{embedding_version}}</dd>
+    </dl>
+  </div>
+</div>
+
+{{conflicts_block}}
+{{claim_block}}
+{{evaluation_block}}
+{{links_block}}
+{{history_block}}
+{{feedback_block}}
+
+<!--cb:if memory.write--><div class="card mem-card mb-4">
+  <div class="card-header py-3">
+    <h2 class="h6 m-0 font-weight-bold text-primary">
+      <i class="fas fa-exchange-alt me-1" aria-hidden="true"></i> Supersede
+    </h2>
+  </div>
+  <div class="card-body">
+    <p class="small text-muted mb-3">Create a replacement memory and mark this one superseded. Prefer this over silent rewrites.</p>
+    <form method="post" action="/memories/{{id}}/supersede">
+      <div class="mb-3">
+        <label for="replacement_content" class="form-label">Replacement content</label>
+        <textarea id="replacement_content" name="replacement_content" class="form-control" rows="4" required
+          placeholder="New durable fact that replaces this memory…"></textarea>
+      </div>
+      <div class="mb-3">
+        <label for="supersede_reason" class="form-label">Reason</label>
+        <input id="supersede_reason" name="reason" class="form-control" maxlength="1000"
+          placeholder="Why did this fact change? (kept in version history)">
+      </div>
+      <button type="submit" class="btn btn-warning">
+        <i class="fas fa-code-branch me-1" aria-hidden="true"></i> Supersede
+      </button>
+    </form>
+  </div>
+</div>
+
+<!--cb:endif-->
+<!--cb:if memory.delete--><div class="card mem-danger-card mb-4">
+  <div class="card-body">
+    <h2 class="h6 text-danger mb-2">
+      <i class="fas fa-trash-alt me-1" aria-hidden="true"></i> Delete
+    </h2>
+    <p class="small text-muted mb-3">Permanently remove this memory. This cannot be undone.</p>
+    <form method="post" action="/memories/{{id}}/delete" onsubmit="return confirm('Permanently delete this memory?');">
+      <button type="submit" class="btn btn-outline-danger btn-sm">Delete permanently</button>
+    </form>
+  </div>
+</div><!--cb:else--><p class="small text-muted mb-4 cb-delete-locked"><i class="fas fa-lock me-1" aria-hidden="true"></i>Delete needs Project admin on {{project}}.</p><!--cb:endif-->

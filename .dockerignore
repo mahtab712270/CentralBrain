@@ -1,0 +1,27 @@
+.venv/
+.git/
+__pycache__/
+*.py[cod]
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.env
+*.egg-info/
+dist/
+build/
+.DS_Store
+.verify-data/
+tests/
+docs/
+.cursor/
+*.md
+pytest.ini
+
+# client-side code indexer: never in a server image
+code_indexer/
+requirements-indexer.txt
+tools/

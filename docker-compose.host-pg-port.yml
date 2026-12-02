@@ -1,0 +1,9 @@
+# Optional overlay: publish container Postgres on host 5433 (not 5432).
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.host-pg-port.yml up -d
+# The default compose file does not publish Postgres on the host.
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:5433:5432"

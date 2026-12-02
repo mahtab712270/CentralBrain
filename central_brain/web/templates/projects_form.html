@@ -1,0 +1,19 @@
+<div class="d-sm-flex align-items-center justify-content-between mb-4">
+  <h1 class="h3 mb-0 text-gray-800">{{heading}}</h1>
+  <a href="/projects" class="btn btn-outline-secondary btn-sm">Back to projects</a>
+</div>
+<form method="post" action="{{form_action}}" class="card shadow mb-3">
+  <div class="card-body">
+    {{name_field}}
+    <div class="mb-3">
+      <label for="description" class="form-label">Description</label>
+      <textarea id="description" name="description" class="form-control" rows="3">{{description}}</textarea>
+    </div>
+    <div class="mb-3">
+      <label for="notes" class="form-label">Notes</label>
+      <textarea id="notes" name="notes" class="form-control" rows="3">{{notes}}</textarea>
+    </div>
+    <button type="submit" class="btn btn-primary">{{submit_label}}</button>
+  </div>
+</form>
+{{extra}}

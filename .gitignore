@@ -1,0 +1,46 @@
+# Virtual environments and caches
+.venv/
+.venv-mac/
+.venv-dev/
+__pycache__/
+*.py[cod]
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+.DS_Store
+.verify-data/
+data-dev/
+pgdata/
+
+# Secrets and local environment (keep the files on disk; do not commit them)
+.env
+runtime.env
+docker-allinone/runtime.env
+mcp
+body.txt
+*.token
+*.token.bak
+admin.token
+**/admin.token*
+
+# Local data, dumps, and the Database folder (SQL dumps and token backups)
+data/
+data/.fastembed/
+Database/
+*.dmp
+
+# Editor / tool caches
+.cursor/
+.agents/
+
+# Examples must stay committable
+!.env.example
+!runtime.env.example
+!docker-allinone/runtime.env.example

@@ -1,0 +1,14 @@
+{
+  "Servers": {
+    "1": {
+      "Name": "CentralBrain",
+      "Group": "Servers",
+      "Host": "postgres",
+      "Port": 5432,
+      "MaintenanceDB": "__POSTGRES_DB__",
+      "Username": "__POSTGRES_USER__",
+      "SSLMode": "prefer",
+      "PassFile": "/tmp/pgpass"
+    }
+  }
+}
