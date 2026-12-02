@@ -55,10 +55,3 @@ images as `:gate`, and an image scan (`docker scout` or `trivy` via
 `docker run`). If no scanner is available, the gate reports that and
 does not fail for the missing tool.
 
-## CI drafts
-
-- `.github/workflows/ci.yml` — GitHub Actions draft
-- `.ci/generic-pipeline.yml` — host-agnostic draft
-
-Image push is intentionally omitted from both drafts until you choose a
-registry.

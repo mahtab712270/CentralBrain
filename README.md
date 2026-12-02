@@ -19,7 +19,6 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/mahtab712270/CentralBrain/actions/workflows/ci.yml"><img src="https://github.com/mahtab712270/CentralBrain/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <img src="https://img.shields.io/badge/version-4.0.0-7F77DD" alt="Version 4.0.0">
   <img src="https://img.shields.io/badge/python-3.12-3776AB" alt="Python 3.12">
   <img src="https://img.shields.io/badge/postgres-16%20%2B%20pgvector-336791" alt="PostgreSQL 16 + pgvector">
