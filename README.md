@@ -213,3 +213,7 @@ For older installs:
 - Configuration uses `CENTRALBRAIN_*` environment variables.
 - The MCP endpoint is `/mcp`; tool names (`memory_*`, `module_*`, `search_engine`, ...) are stable.
 - The login cookie name is `centralbrain_token`. Compose defaults `POSTGRES_USER` and `POSTGRES_DB` to `centralbrain`.
+
+## Contributors
+
+- [pranta khandaker](https://github.com/prantakhandaker) (`@prantakhandaker`)
