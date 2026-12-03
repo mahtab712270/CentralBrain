@@ -19,3 +19,7 @@ Never point the tests at a production database. Fixtures do not read `.env` file
 - Update `CHANGELOG.md` under `## Unreleased`; versioning rules are in [docs/releasing.md](docs/releasing.md).
 - Never commit secrets, tokens, dumps or real customer data. Secret-looking content is rejected by the server and by the test fixtures; keep it that way.
 - By contributing you agree that your contribution is licensed under the MIT license in [LICENSE](LICENSE).
+
+## Contributors
+
+- [pranta khandaker](https://github.com/prantakhandaker) (`@prantakhandaker`)
