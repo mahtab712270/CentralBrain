@@ -43,6 +43,10 @@ ADDITIVE_REVISIONS: dict[str, str] = {
     "0008_clients": "0007_governance",
     "0009_code_graph": "0008_clients",
     "0010_people": "0009_code_graph",
+    "0011_decisions": "0010_people",
+    "0012_meetings": "0011_decisions",
+    "0013_playbooks": "0012_meetings",
+    "0014_notifications": "0013_playbooks",
 }
 _LOCAL_HOSTS = {"127.0.0.1", "localhost", "::1", "0.0.0.0"}
 

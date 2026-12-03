@@ -39,7 +39,7 @@ def test_fresh_then_existing_and_marker(blank_db, tmp_path, monkeypatch):
     st = guard_before_migrate(blank_db, data_dir=tmp_path)
     assert st.state == "fresh"
     result = apply_migrations(blank_db)
-    assert result.revision == _alembic_head() == "0010_people"
+    assert result.revision == _alembic_head() == "0014_notifications"
     marker = record_install(blank_db, state_before=st.state, revision=result.revision, data_dir=tmp_path)
     assert marker_path(tmp_path).exists()
     again = record_install(blank_db, state_before="existing", revision=result.revision, data_dir=tmp_path)
@@ -94,7 +94,7 @@ def test_0003_preserves_users_tokens_memberships(blank_db):
             "FROM users u LEFT JOIN user_projects up ON up.user_id = u.id ORDER BY u.username"
         ).fetchall()
     apply_migrations(blank_db)
-    assert current_revision(blank_db) == "0010_people"
+    assert current_revision(blank_db) == "0014_notifications"
     with psycopg.connect(blank_db) as conn:
         after = conn.execute(
             "SELECT u.username, u.token_hash, u.role, u.token_expires_at, up.scope "
@@ -110,6 +110,13 @@ def test_0003_preserves_users_tokens_memberships(blank_db):
         command.downgrade(cfg, "0002_phase5_runtime")
     with psycopg.connect(blank_db) as conn:
         conn.execute("DELETE FROM users WHERE username = 'bot'")
+        conn.execute("DELETE FROM notifications")
+        conn.execute("DELETE FROM playbook_versions")
+        conn.execute("DELETE FROM playbooks")
+        conn.execute("DELETE FROM meeting_items")
+        conn.execute("DELETE FROM meetings")
+        conn.execute("DELETE FROM decision_citations")
+        conn.execute("DELETE FROM decisions")
         conn.execute("DELETE FROM people_expertise")
         conn.execute("DELETE FROM people_projects")
         conn.execute("DELETE FROM people_teams")
@@ -118,7 +125,7 @@ def test_0003_preserves_users_tokens_memberships(blank_db):
     command.downgrade(cfg, "0002_phase5_runtime")
     assert current_revision(blank_db) == "0002_phase5_runtime"
     command.upgrade(cfg, "head")
-    assert current_revision(blank_db) == "0010_people"
+    assert current_revision(blank_db) == "0014_notifications"
 
 
 # --- docker/bootstrap/bootstrap.sh against the disposable test server ------
@@ -171,7 +178,7 @@ def test_bootstrap_script_all_cases(blank_db, tmp_path):
     r = _run(blank_db, tmp_path)
     assert r.returncode == 0, r.stderr
     assert "case A: migration pending" in r.stdout
-    dumps = sorted((tmp_path / "backups").glob("pre-upgrade-0002_phase5_runtime-to-0010_people-*.dmp"))
+    dumps = sorted((tmp_path / "backups").glob("pre-upgrade-0002_phase5_runtime-to-0014_notifications-*.dmp"))
     assert len(dumps) == 1
     meta = json.loads(dumps[0].with_suffix(".json").read_text())
     assert meta["users"] == 1

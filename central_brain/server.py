@@ -57,6 +57,11 @@ from central_brain.tools.company import (  # noqa: F401
     client_record,
     company_ask,
 )
+from central_brain.tools.decisions import (  # noqa: F401
+    decisions_get,
+    decisions_save,
+    decisions_search,
+)
 from central_brain.tools.learning import (  # noqa: F401
     memory_feedback,
     memory_learning_proposal_approve,
@@ -71,6 +76,11 @@ from central_brain.tools.mcp_extras import (  # noqa: F401
     task_get,
     task_list,
     task_start,
+)
+from central_brain.tools.meetings import (  # noqa: F401
+    meetings_get,
+    meetings_ingest,
+    meetings_search,
 )
 from central_brain.tools.memory import (  # noqa: F401
     eval_question_delete,
@@ -111,9 +121,18 @@ from central_brain.tools.modules import (  # noqa: F401
     module_search,
     module_update,
 )
+from central_brain.tools.notifications import (  # noqa: F401
+    notifications_list,
+    notifications_mark_read,
+)
 from central_brain.tools.people import (  # noqa: F401
     people_get,
     people_search,
+)
+from central_brain.tools.playbooks import (  # noqa: F401
+    playbooks_get,
+    playbooks_save,
+    playbooks_search,
 )
 from central_brain.tools.runtime import (
     HOST,

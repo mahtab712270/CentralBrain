@@ -468,7 +468,7 @@ def test_migration_0006_rules_and_rollback_stamp(monkeypatch):
     url = u._replace(path=f"/{name}").geturl()
     try:
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
         cfg = migrate.alembic_config(url)
         command.downgrade(cfg, "0005_bots_tokens")
         migrate.apply_migrations(url)
@@ -482,7 +482,7 @@ def test_migration_0006_rules_and_rollback_stamp(monkeypatch):
         with psycopg.connect(url) as conn:
             assert conn.execute("SELECT count(*) FROM connectors").fetchone()[0] == 1
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
         with psycopg.connect(url) as conn:
             conn.execute("UPDATE alembic_version SET version_num = '0099_future'")
             conn.commit()

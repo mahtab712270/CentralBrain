@@ -591,3 +591,42 @@ Permission: `MEMORY_READ`. Hidden records are not found. Writes are not
 exposed as MCP tools in 4.0.0 (use the UI or `POST`/`PATCH /api/people`).
 See [people.md](people.md).
 
+## Optional SSO (4.6.0)
+
+No MCP change. SSO (off by default) applies only to web UI sign-in; MCP and the
+JSON API keep using bearer tokens. See [sso.md](sso.md).
+## Analytics (4.5.0)
+
+No MCP tool: analytics are an org-admin web/API view only (`/admin/analytics`,
+`/api/analytics`). See [analytics.md](analytics.md).
+## Notifications (4.4.0)
+
+`notifications_list(unread_only=True, limit=50)` returns your own in-app
+notifications; `notifications_mark_read(notification_id=0)` marks one (or all,
+with 0) as read. Other users' notifications are never visible. No external
+sends. See [notifications.md](notifications.md).
+## SOP playbooks (4.3.0)
+
+`playbooks_search(q="", project="", limit=50)` and
+`playbooks_get(playbook_id=0, project="", slug="", version=0)` read playbooks in
+spaces the caller may read (`MEMORY_READ`; readers get published versions only).
+`playbooks_save(project, title, body, playbook_id=0, slug="", summary="", publish=False)`
+creates a playbook or adds a version (`MEMORY_WRITE`, people only). Cite a
+playbook as `playbook:<slug>@v<N>`. See [playbooks.md](playbooks.md).
+## Meeting ingest (4.2.0)
+
+`meetings_search(q="", project="", limit=50)` and `meetings_get(meeting_id)`
+read meetings in spaces the caller may read (`MEMORY_READ`).
+`meetings_ingest(project, text, title="", occurred_on="", source_name="", media_type="")`
+stores txt / md / WEBVTT text in a space the caller may write (`MEMORY_WRITE`,
+people only, not bots). Extracted decisions and action items are pending
+drafts; nothing becomes a memory until a person confirms it. See
+[meetings.md](meetings.md).
+## Decision log (4.1.0)
+
+`decisions_search(q="", project="", status="", limit=50)` and
+`decisions_get(decision_id)` list or fetch decisions in spaces the caller may
+read. `decisions_save(...)` creates or updates a decision (`MEMORY_WRITE`).
+Hidden ids are not found. Citations the caller cannot read are stripped.
+See [decisions.md](decisions.md).
+

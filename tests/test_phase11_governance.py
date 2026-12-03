@@ -298,7 +298,7 @@ def test_migration_0007_rules_and_rollback_stamp(monkeypatch):
     url = u._replace(path=f"/{name}").geturl()
     try:
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
         cfg = migrate.alembic_config(url)
         command.downgrade(cfg, "0006_connectors")
         migrate.apply_migrations(url)
@@ -309,12 +309,12 @@ def test_migration_0007_rules_and_rollback_stamp(monkeypatch):
             command.downgrade(cfg, "0006_connectors")
         assert migrate.rollback_stamp(url, "0006_connectors") == "0006_connectors"
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
         with psycopg.connect(url) as conn:
             assert conn.execute("SELECT count(*) FROM space_policies").fetchone()[0] == 1
         assert migrate.rollback_stamp(url, "0005_bots_tokens") == "0005_bots_tokens"
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
     finally:
         with psycopg.connect(u._replace(path="/postgres").geturl(), autocommit=True) as conn:
             conn.execute("SELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE datname = %s AND pid <> pg_backend_pid()", (name,))

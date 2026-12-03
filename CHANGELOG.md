@@ -5,6 +5,108 @@ The single version string is `[project].version` in `pyproject.toml`, kept in
 sync with `central_brain.__version__`. See [docs/releasing.md](docs/releasing.md)
 for how to cut a release and tag local images.
 
+## [4.6.0] - 2026-12-02
+
+Optional OIDC single sign-on (Company-brain Wave B).
+**Off by default. No migration.**
+
+### Added
+- `/sso/login`, `/sso/callback` (404 unless `CENTRALBRAIN_SSO=on` and fully
+  configured), `/api/sso/status` (org admins), "Sign in with SSO" button only when enabled.
+
+### Security
+- Code flow + PKCE (S256), state, nonce; ID token verified via issuer JWKS (iss, aud,
+  exp, iat, nonce); `email_verified` required; must match exactly one existing active
+  human user; no auto-provisioning; bots never; separate signed HMAC session cookie;
+  no token issue/rotation. Audit `sso.login` / `sso.denied` (no email or claims).
+
+## [4.5.0] - 2026-12-02
+
+Admin analytics (Company-brain Wave B). **No migration.**
+
+### Added
+- `/admin/analytics` and `/api/analytics` (org admins only): question volume,
+  abstain ("I don't know") rate, breakdowns by space, person, surface and day,
+  LLM usage, latest eval per space, unanswered topics.
+
+### Fixed
+- Notifications nav link now shown to non-admin users (4.4.0 showed it only to org admins).
+
+### Security
+- Aggregates only; no question text, answers, emails or snippets. Topic words are
+  PII-masked, digit/secret-like words dropped, and need 3+ questions from 2+ people.
+
+## [4.4.0] - 2026-12-02
+
+In-app notifications (Company-brain Wave B).
+Migration `0014_notifications` (additive; rollback-stamp `0013_playbooks`).
+
+### Added
+- Notification center (`/notifications`, `/api/notifications`, MCP
+  `notifications_list` / `notifications_mark_read`) for drafts awaiting review,
+  stale memory→code links, due meeting action items, and eval regressions.
+
+### Security
+- Per-login only; generated from spaces the person can write (eval regressions:
+  admins). No external sends of any kind.
+
+## [4.3.0] - 2026-12-02
+
+SOP playbooks (Company-brain Wave B).
+Migration `0013_playbooks` (additive; rollback-stamp `0012_meetings`).
+
+### Added
+- Versioned step-by-step playbooks per space: draft, publish, retire. UI
+  `/playbooks`, HTTP `/api/playbooks`, MCP `playbooks_search`, `playbooks_get`,
+  `playbooks_save`.
+- `company_ask` can answer from published playbooks and cites
+  `playbook:<slug>@vN`; with memory answers they appear as extra sources.
+
+### Fixed
+- The `/ask` page no longer fails when an answer includes decision sources.
+
+### Security
+- Drafts and retired playbooks are hidden from readers; other spaces return 403
+  or 404. Secrets and prompt-injection text are refused.
+
+## [4.2.0] - 2026-12-02
+
+Meeting ingest (Company-brain Wave B).
+Migration `0012_meetings` (additive; rollback-stamp `0011_decisions`).
+
+### Added
+- Paste or upload meeting notes / transcripts (txt, md, vtt, docx), stored as
+  normalized text and searchable. UI `/meetings`, HTTP `/api/meetings`, MCP
+  `meetings_search`, `meetings_get`, `meetings_ingest`.
+- Decisions and action items (owner, due date) are extracted by fixed rules and
+  saved as pending drafts that a person confirms. A decision item can be turned
+  into a proposed decision.
+
+### Security
+- The Memory Firewall screens the raw text before extraction; secrets and
+  prompt injection refuse the ingest. Space isolation as for decisions; bots
+  and read-only users cannot ingest.
+
+## [4.1.0] - 2026-11-24
+
+Decision log (Company-brain Wave B).
+Migration `0011_decisions` (additive; rollback-stamp `0010_people`).
+
+### Added
+- First-class decisions: title, date, rationale, optional decided-by person,
+  status (`proposed` / `accepted` / `superseded` / `deprecated`), optional
+  `supersedes_id`, and citations (memory, code, doc, url, playbook).
+- UI at `/decisions` and `/decisions/{id}`, HTTP `/api/decisions`, MCP tools
+  `decisions_search`, `decisions_get`, and `decisions_save`.
+- `company_ask` attaches related accepted decisions as extra citations. The
+  memory ranker and the "I don't know" path are unchanged.
+
+### Security
+- Space isolation matches other memory-scoped tools: anonymous callers get 401,
+  an explicit project the caller cannot access is 403, a hidden id is 404.
+  Citations to memories or code the caller cannot read are stripped. Firewall
+  and grounding are unchanged.
+
 ## [4.0.0] - 2026-11-24
 
 People directory, the first Company-brain Wave B checkpoint.

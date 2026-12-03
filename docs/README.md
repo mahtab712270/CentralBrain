@@ -28,6 +28,12 @@ Persistent long-term **project memory** for Cursor and humans:
 | [Operations](operations.md) | Start, stop, backup, restore, reindex, rotate tokens, upgrade, tunnel |
 | [Acme examples](examples-acme.md) | End-to-end examples for project `Acme` |
 | [People directory](people.md) | Roles, teams, projects and expertise |
+| [Decision log](decisions.md) | Decisions, status, supersedes links and citations |
+| [Meetings](meetings.md) | Meeting notes and transcripts; extracted decisions and action items |
+| [Playbooks](playbooks.md) | Versioned step-by-step SOPs per space |
+| [Notifications](notifications.md) | In-app notification center |
+| [Analytics](analytics.md) | Org-admin usage dashboard (aggregates only) |
+| [Single sign-on](sso.md) | Optional OIDC SSO, off by default |
 | [Releasing](releasing.md) | Versioning and image tags |
 | [Code graph](code-graph.md) | Index a codebase (client indexer), what leaves the PC, removing a code map |
 | [Changelog](../CHANGELOG.md) | Version history |

@@ -16,6 +16,19 @@ from central_brain.models import ForbiddenError, ValidationError
 from central_brain.web.ui import _base, _esc, _require_user
 
 
+def _source_li(s: dict) -> str:
+    kind = s.get("kind")
+    if kind == "decision":
+        return (f'<li>[{s["n"]}] decision <a href="/decisions/{s["decision_id"]}">{_esc(s["title"])}</a>'
+                f' · {_esc(s["space"])}</li>')
+    if kind == "playbook":
+        return (f'<li>[{s["n"]}] playbook <a href="/playbooks/{s["playbook_id"]}">{_esc(s["title"])}</a>'
+                f' · {_esc(s["space"])} · <code>{_esc(s["citation"])}</code></li>')
+    frm = s.get("from") or []
+    return (f'<li>[{s["n"]}] <a href="/memories/{s["memory_id"]}">#{s["memory_id"]}</a> · {_esc(s["space"])} · '
+            f'{_esc(s.get("category", ""))}{(" · from " + _esc(frm[0]["title"])) if frm else ""}</li>')
+
+
 def create_client_routes(db: Database) -> list[Route]:
     async def api_ask(request: Request) -> Response:
         user = _require_user(request)
@@ -35,10 +48,7 @@ def create_client_routes(db: Database) -> list[Route]:
             except ValidationError as exc:
                 res = {"status": "error", "answer": str(exc), "sources": []}
             if res["status"] == "answered":
-                srcs = "".join(
-                    f'<li>[{s["n"]}] <a href="/memories/{s["memory_id"]}">#{s["memory_id"]}</a> · {_esc(s["space"])} · '
-                    f'{_esc(s["category"])}{(" · from " + _esc(s["from"][0]["title"])) if s["from"] else ""}</li>'
-                    for s in res["sources"])
+                srcs = "".join(_source_li(s) for s in res["sources"])
                 kee = _kee_html(res.get("answer_structure"))
                 result_html = (f'<div class="card shadow mb-3"><div class="card-body"><p style="white-space:pre-line">'
                                f'{_esc(res["answer"])}</p>{kee}<h3 class="h6">Sources</h3><ul class="small">{srcs}</ul>'
@@ -50,6 +60,15 @@ def create_client_routes(db: Database) -> list[Route]:
                 result_html = (f'<div class="alert alert-secondary"><strong>{_esc(res["answer"])}</strong>'
                                + (f'<div class="small mt-2">Weak leads (not an answer):<ul>{leads}</ul></div>' if leads else "")
                                + "</div>")
+        related = (res.get("decisions") or []) if q.strip() else []
+        if related:
+            items = "".join(
+                f'<li><a href="/decisions/{d["decision_id"]}">{_esc(d["title"])}</a>'
+                f' · {_esc(d["space"])}</li>'
+                for d in related)
+            result_html += ('<div class="card shadow mb-3"><div class="card-body">'
+                            '<h3 class="h6">Related decisions</h3>'
+                            f'<ul class="small mb-0">{items}</ul></div></div>')
         body = (f'<form class="mb-3" method="get" action="/ask"><div class="input-group">'
                 f'<input class="form-control" name="q" value="{_esc(q)}" placeholder="Ask anything across your spaces" maxlength="500">'
                 '<button class="btn btn-primary">Ask</button></div>'

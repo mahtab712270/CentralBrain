@@ -407,7 +407,7 @@ def test_migration_0005_rules_and_rollback_stamp():
     url = _scratch(dsn, name)
     try:
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
         cfg = migrate.alembic_config(url)
         command.downgrade(cfg, "0004_teams_spaces")
         assert migrate.current_revision(url) == "0004_teams_spaces"
@@ -425,10 +425,10 @@ def test_migration_0005_rules_and_rollback_stamp():
         with psycopg.connect(url) as conn:
             assert conn.execute("SELECT count(*) FROM bot_profiles").fetchone()[0] == 1
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
         assert migrate.rollback_stamp(url, "0003_rbac_bootstrap") == "0003_rbac_bootstrap"
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
     finally:
         u = urlparse(dsn)
         with psycopg.connect(u._replace(path="/postgres").geturl(), autocommit=True) as conn:

@@ -394,6 +394,122 @@ EF / config-key enrichers). Never code bodies, string literals or config values.
 See [code-graph.md](code-graph.md#linking-memories-to-code-and-staleness). No migration.
 
 
+
+### Optional OIDC SSO (4.6.0) — OFF by default
+
+**No migration** (alembic stays at `0014_notifications`). SSO is **off** unless
+`CENTRALBRAIN_SSO=on` and the issuer, client id/secret, redirect URI and a 32+ char
+session secret are all set; otherwise `/sso/login` and `/sso/callback` return 404
+and login stays bearer-token only. A default install has none of these set. Org admins
+can check `GET /api/sso/status` (on/off/misconfigured, missing setting names only).
+Enabling it is an explicit admin decision; see [sso.md](sso.md). SSO never creates users and
+never issues or rotates tokens; API and MCP stay bearer-only.
+
+### Rolling back 4.6.0 → 4.5.0
+
+Image only (no schema change):
+
+```powershell
+docker tag centralbrain-app:pre-4.6.0 centralbrain-app:local
+docker compose -p centralbrain up -d --no-deps app
+```
+### Analytics (4.5.0)
+
+**No migration** (alembic stays at `0014_notifications`). Org-admin dashboard at
+`/admin/analytics` (API `/api/analytics?days=N`): question volume, "I don't know"
+rate, by space / person / surface / day, LLM usage, latest eval per space, and
+unanswered topics (words in 3+ unanswered questions from 2+ people). Aggregates
+only: question text, emails and snippets are never returned. Others get 403,
+anonymous 401. See [analytics.md](analytics.md).
+
+### Rolling back 4.5.0 → 4.4.0
+
+Image only (no schema change):
+
+```powershell
+docker tag centralbrain-app:pre-4.5.0 centralbrain-app:local
+docker compose -p centralbrain up -d --no-deps app
+```
+### Notifications (4.4.0)
+
+Migration `0014_notifications`. In-app notification center at `/notifications`
+(API `/api/notifications`, MCP `notifications_list` / `notifications_mark_read`).
+Built on demand (at most once a minute per login) from existing data: pending
+drafts and stale memory→code links in spaces you can write, confirmed meeting
+action items due within 3 days or overdue, and eval regressions (space admins and
+org admins). Each login sees only its own notifications. **Nothing is emailed or
+posted**; there is no external channel in this release. See [notifications.md](notifications.md).
+
+### Rolling back 4.4.0 → 4.3.0
+
+```powershell
+docker compose -p centralbrain run --rm --no-deps app python -m central_brain.db.migrate --rollback-stamp 0013_playbooks
+docker tag centralbrain-app:pre-4.4.0 centralbrain-app:local
+docker compose -p centralbrain up -d --no-deps app
+```
+
+Do not restore a dump onto a production database unless you mean to.
+### SOP playbooks (4.3.0)
+
+Migration `0013_playbooks`. Versioned step-by-step procedures per space. Every
+edit is a new version; readers see only published versions, writers see drafts.
+UI `/playbooks`, API `/api/playbooks`, MCP `playbooks_search` / `playbooks_get` /
+`playbooks_save`. `company_ask` answers "how do we ..." questions from published
+playbooks and cites them as `playbook:<slug>@vN`. See [playbooks.md](playbooks.md).
+
+### Rolling back 4.3.0 → 4.2.0
+
+Additive schema; playbooks stay in the database. Stamp with the 4.3.0 image,
+then start 4.2.0:
+
+```powershell
+docker compose -p centralbrain run --rm --no-deps app python -m central_brain.db.migrate --rollback-stamp 0012_meetings
+docker tag centralbrain-app:pre-4.3.0 centralbrain-app:local
+docker compose -p centralbrain up -d --no-deps app
+```
+
+Do not restore a dump onto a production database unless you mean to.
+### Meeting ingest (4.2.0)
+
+Migration `0012_meetings`. Paste or upload meeting notes / transcripts
+(`.txt`, `.md`, `.vtt`, `.docx`, up to 2 MB). The Memory Firewall checks the raw
+text first (secrets and prompt injection refuse the ingest). Decisions and
+action items found in the text become **pending drafts** that a person confirms
+at `/memories/drafts`. UI `/meetings`, API `/api/meetings`, MCP `meetings_search`
+/ `meetings_get` / `meetings_ingest`. See [meetings.md](meetings.md).
+
+### Rolling back 4.2.0 → 4.1.0
+
+Additive schema; meetings stay in the database. Stamp with the 4.2.0 image,
+then start 4.1.0:
+
+```powershell
+docker compose -p centralbrain run --rm --no-deps app python -m central_brain.db.migrate --rollback-stamp 0011_decisions
+docker tag centralbrain-app:pre-4.2.0 centralbrain-app:local
+docker compose -p centralbrain up -d --no-deps app
+```
+
+Do not restore a dump onto a production database unless you mean to.
+### Decision log (4.1.0)
+
+Migration `0011_decisions`. First-class decisions (title, date, rationale,
+status, citations). UI `/decisions`, API `/api/decisions`, MCP
+`decisions_search` / `decisions_get` / `decisions_save`.
+`company_ask` can cite accepted decisions. See [decisions.md](decisions.md).
+
+### Rolling back 4.1.0 → 4.0.0
+
+Additive schema; data in the new tables is kept. Stamp with the 4.1.0 image,
+then start 4.0.0:
+
+```powershell
+docker compose -p centralbrain run --rm --no-deps app python -m central_brain.db.migrate --rollback-stamp 0010_people
+docker tag centralbrain-app:pre-4.1.0 centralbrain-app:local
+docker compose -p centralbrain up -d --no-deps app
+```
+
+Do not restore a dump onto a production database unless you mean to.
+
 ### People directory (4.0.0)
 
 Migration `0010_people`. Directory of people (name, role, teams, projects,

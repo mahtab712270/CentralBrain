@@ -303,7 +303,7 @@ def test_migration_0010_rules_and_rollback_stamp(monkeypatch):
     url = u._replace(path=f"/{name}").geturl()
     try:
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
         cfg = migrate.alembic_config(url)
         command.downgrade(cfg, "0009_code_graph")
         migrate.apply_migrations(url)
@@ -318,7 +318,7 @@ def test_migration_0010_rules_and_rollback_stamp(monkeypatch):
         with psycopg.connect(url) as conn:
             assert conn.execute("SELECT count(*) FROM people").fetchone()[0] == 1
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
     finally:
         with psycopg.connect(u._replace(path="/postgres").geturl(), autocommit=True) as conn:
             conn.execute(

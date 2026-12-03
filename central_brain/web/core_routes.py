@@ -106,7 +106,9 @@ def create_core_routes(db: Database) -> list[Route]:
 
     async def login_get(request: Request) -> Response:
         error = request.query_params.get("error", "")
-        body = _render("login.html")
+        from central_brain.web.ui_sso import login_button_html
+
+        body = _render("login.html").replace("</form>", "</form>" + login_button_html(), 1)
         return HTMLResponse(
             _base("Login", body, error=error, user=None, layout="auth")
         )
@@ -136,6 +138,9 @@ def create_core_routes(db: Database) -> list[Route]:
     async def logout(_: Request) -> Response:
         resp = RedirectResponse("/login", status_code=303)
         resp.delete_cookie(COOKIE_NAME, secure=_cookie_secure())
+        from central_brain.sso import SESSION_COOKIE
+
+        resp.delete_cookie(SESSION_COOKIE, secure=_cookie_secure())
         return resp
 
     async def root_redirect(_: Request) -> Response:
@@ -3761,14 +3766,20 @@ metrics={_esc(json.dumps({k: v for k, v in (p.metrics or {}).items() if k != "ev
     ]
     from central_brain.search_engine.routes import create_search_engine_routes
     from central_brain.web.ui_admin import create_admin_routes
+    from central_brain.web.ui_analytics import create_analytics_routes
     from central_brain.web.ui_bots import create_bot_routes
     from central_brain.web.ui_claims import create_claim_routes
     from central_brain.web.ui_clients import create_client_routes
     from central_brain.web.ui_code import create_code_routes
     from central_brain.web.ui_connectors import create_connector_routes
+    from central_brain.web.ui_decisions import create_decision_routes
     from central_brain.web.ui_governance import create_governance_routes
+    from central_brain.web.ui_meetings import create_meeting_routes
     from central_brain.web.ui_modules import create_module_routes
+    from central_brain.web.ui_notifications import create_notification_routes
     from central_brain.web.ui_people import create_people_routes
+    from central_brain.web.ui_playbooks import create_playbook_routes
+    from central_brain.web.ui_sso import create_sso_routes
     from central_brain.web.ui_teams import create_team_routes
 
     return (
@@ -3780,6 +3791,12 @@ metrics={_esc(json.dumps({k: v for k, v in (p.metrics or {}).items() if k != "ev
         + create_governance_routes(db)
         + create_client_routes(db)
         + create_people_routes(db)
+        + create_decision_routes(db)
+        + create_meeting_routes(db)
+        + create_playbook_routes(db)
+        + create_notification_routes(db)
+        + create_analytics_routes(db)
+        + create_sso_routes(db)
         + create_code_routes(db)
         + create_claim_routes(db)
         + create_module_routes(db)

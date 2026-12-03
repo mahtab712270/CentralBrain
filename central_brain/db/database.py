@@ -10,21 +10,26 @@ import psycopg
 from pgvector.psycopg import register_vector
 from psycopg.rows import dict_row
 
+from central_brain.db.analytics import AnalyticsMixin
 from central_brain.db.bots import BotsMixin
 from central_brain.db.clients import ClientsMixin
 from central_brain.db.code_graph import CodeGraphMixin
 from central_brain.db.code_graph_read import CodeGraphReadMixin
 from central_brain.db.code_links import CodeLinksMixin
 from central_brain.db.connectors import ConnectorsMixin
+from central_brain.db.decisions import DecisionsMixin
 from central_brain.db.drafts import DraftsMixin
 from central_brain.db.evals import EvalMixin
 from central_brain.db.governance import GovernanceMixin
 from central_brain.db.learning import LearningMixin
 from central_brain.db.links import LinksMixin
 from central_brain.db.logs import LogsMixin
+from central_brain.db.meetings import MeetingsMixin
 from central_brain.db.memories import MemoriesMixin
 from central_brain.db.modules import ModulesMixin
+from central_brain.db.notifications import NotificationsMixin
 from central_brain.db.people import PeopleMixin
+from central_brain.db.playbooks import PlaybooksMixin
 from central_brain.db.projects import ProjectsMixin
 from central_brain.db.schema import SCHEMA_SQL as SCHEMA_SQL
 from central_brain.db.schema import SchemaMixin
@@ -76,7 +81,7 @@ def _is_sqlite_path(dsn: str | Path) -> bool:
     return False
 
 
-class Database(ProjectsMixin, TeamsMixin, BotsMixin, ConnectorsMixin, GovernanceMixin, ClientsMixin, CodeGraphMixin, CodeGraphReadMixin, CodeLinksMixin, UsersMixin, SchemaMixin, MemoriesMixin, DraftsMixin, LinksMixin, LearningMixin, SearchMixin, LogsMixin, EvalMixin, ModulesMixin, PeopleMixin):
+class Database(ProjectsMixin, TeamsMixin, BotsMixin, ConnectorsMixin, GovernanceMixin, ClientsMixin, CodeGraphMixin, CodeGraphReadMixin, CodeLinksMixin, UsersMixin, SchemaMixin, MemoriesMixin, DraftsMixin, LinksMixin, LearningMixin, SearchMixin, LogsMixin, EvalMixin, ModulesMixin, PeopleMixin, DecisionsMixin, MeetingsMixin, PlaybooksMixin, NotificationsMixin, AnalyticsMixin):
     def __init__(
         self,
         dsn: str | Path | None = None,

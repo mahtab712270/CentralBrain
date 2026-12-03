@@ -48,9 +48,24 @@ def company_ask(db: Any, question: str, *, user: User, limit: int = 8, source: s
     searched = len(spaces) if spaces is not None else len(db.list_projects(user=None))
     if not answers:
         code = _code_refs(db, q, user)
+        decisions = _decision_refs(db, q, user, memory_ids=[m.id for m in low[:3]])
+        playbooks = _playbook_refs(db, q, user)
+        if playbooks:
+            # Wave B 4.3.0: a published SOP in a space the caller can read answers "how do we..." questions.
+            pts, srcs = [], []
+            for n, pb in enumerate(playbooks[:max_points], start=1):
+                lead = pb["summary"] or pb["lead"]
+                pts.append(f"{pb['title']}: {lead} [{n}]")
+                srcs.append({"n": n, "kind": "playbook", "playbook_id": pb["playbook_id"], "space": pb["space"],
+                             "title": pb["title"], "citation": pb["citation"], "memory_id": None})
+            return {"question": q, "status": "answered", "answer": "\n".join(pts), "sources": srcs,
+                    "spaces": sorted({str(x["space"]) for x in srcs}), "confidence": conf.to_dict(),
+                    "spaces_searched": searched, "code": code, "decisions": decisions,
+                    "playbooks": playbooks}
         out = {"question": q, "status": "dont_know", "answer": DONT_KNOW, "sources": [],
                "leads": [{"space": m.project, "memory_id": m.id} for m in low[:3]],
-               "confidence": conf.to_dict(), "spaces_searched": searched, "code": code}
+               "confidence": conf.to_dict(), "spaces_searched": searched, "code": code,
+               "decisions": decisions, "playbooks": []}
         if grounded.enabled():
             out["answer_structure"] = grounded.build(db, q, leads=low, confidence=conf, abstained=True)
         return out
@@ -62,9 +77,20 @@ def company_ask(db: Any, question: str, *, user: User, limit: int = 8, source: s
                         "updated_at": m.updated_at, "source": m.source,
                         "from": [{"connector": p["connector"], "kind": p["kind"], "title": p["title"]} for p in prov[:1]]})
     code = _code_refs(db, q, user)
+    decisions = _decision_refs(db, q, user, memory_ids=[m.id for m in answers[:max_points]])
+    n0 = len(sources)
+    for i, d in enumerate(decisions, start=1):
+        sources.append({"n": n0 + i, "kind": "decision", "decision_id": d["decision_id"],
+                        "space": d["space"], "title": d["title"], "memory_id": None})
+    playbooks = _playbook_refs(db, q, user)
+    n1 = len(sources)
+    for i, pb in enumerate(playbooks, start=1):
+        sources.append({"n": n1 + i, "kind": "playbook", "playbook_id": pb["playbook_id"], "space": pb["space"],
+                        "title": pb["title"], "citation": pb["citation"], "memory_id": None})
     out = {"question": q, "status": "answered", "answer": "\n".join(points), "sources": sources,
-           "spaces": sorted({s["space"] for s in sources}), "confidence": conf.to_dict(),
-           "spaces_searched": searched, "code": code}
+           "spaces": sorted({str(s["space"]) for s in sources}), "confidence": conf.to_dict(),
+           "spaces_searched": searched, "code": code, "decisions": decisions,
+           "playbooks": playbooks}
     if grounded.enabled():
         # Phase 13.2: Known (each answer point, cited M-<id>) / Evidence / Unknown.
         out["answer_structure"] = grounded.build(
@@ -82,4 +108,31 @@ def _code_refs(db: Any, question: str, user: User) -> list[dict[str, Any]]:
     try:
         return list(fn(question, user=user))
     except Exception:  # noqa: BLE001 - code citations are best-effort and must never break Q&A
+        return []
+
+
+def _decision_refs(db: Any, question: str, user: User,
+                  memory_ids: list[int] | None = None) -> list[dict[str, Any]]:
+    """Wave B 4.1.0: accepted decisions related to the question or retrieved memories.
+
+    Best-effort extra citations. Never changes the memory answer or "I don't know".
+    """
+    fn = getattr(db, "decisions_for_question", None)
+    if fn is None:
+        return []
+    try:
+        return list(fn(question, user=user, memory_ids=memory_ids or []))
+    except Exception:  # noqa: BLE001 - decision citations must never break Q&A
+        return []
+
+
+def _playbook_refs(db: Any, question: str, user: User) -> list[dict[str, Any]]:
+    """Wave B 4.3.0: published SOP playbooks (current version) that answer the question, cited as
+    ``playbook:<slug>@vN``. Best-effort; never breaks Q&A."""
+    fn = getattr(db, "playbooks_for_question", None)
+    if fn is None:
+        return []
+    try:
+        return list(fn(question, user=user))
+    except Exception:  # noqa: BLE001
         return []

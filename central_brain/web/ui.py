@@ -211,6 +211,12 @@ def _sidebar(user: User | None, path: str = "") -> str:
   </li>
 """
 
+    if not caps.is_org_admin:
+        create_block += f"""  <li class="nav-item{_nav_active(path, '/notifications')}">
+    <a class="nav-link" href="/notifications"><i class="fas fa-fw fa-bell"></i><span>Notifications</span></a>
+  </li>
+"""
+
     project_admin_block = ""
     if not caps.is_org_admin and caps.admin_projects:
         first = _q(caps.admin_projects[0])
@@ -260,6 +266,18 @@ def _sidebar(user: User | None, path: str = "") -> str:
   <li class="nav-item{_nav_active(path, '/people')}">
     <a class="nav-link" href="/people"><i class="fas fa-fw fa-address-book"></i><span>People</span></a>
   </li>
+  <li class="nav-item{_nav_active(path, '/decisions')}">
+    <a class="nav-link" href="/decisions"><i class="fas fa-fw fa-gavel"></i><span>Decisions</span></a>
+  </li>
+  <li class="nav-item{_nav_active(path, '/meetings')}">
+    <a class="nav-link" href="/meetings"><i class="fas fa-fw fa-comments"></i><span>Meetings</span></a>
+  </li>
+  <li class="nav-item{_nav_active(path, '/playbooks')}">
+    <a class="nav-link" href="/playbooks"><i class="fas fa-fw fa-list-ol"></i><span>Playbooks</span></a>
+  </li>
+  <li class="nav-item{_nav_active(path, '/notifications')}">
+    <a class="nav-link" href="/notifications"><i class="fas fa-fw fa-bell"></i><span>Notifications</span></a>
+  </li>
 <li class="nav-item{_nav_active(path, '/code')}">
     <a class="nav-link" href="/code"><i class="fas fa-fw fa-code"></i><span>Code</span></a>
   </li>
@@ -271,6 +289,9 @@ def _sidebar(user: User | None, path: str = "") -> str:
   </li>
   <li class="nav-item{_nav_active(path, '/admin/search-stats')}">
     <a class="nav-link" href="/admin/search-stats"><i class="fas fa-fw fa-chart-bar"></i><span>Search stats</span></a>
+  </li>
+  <li class="nav-item{_nav_active(path, '/admin/analytics')}">
+    <a class="nav-link" href="/admin/analytics"><i class="fas fa-fw fa-chart-line"></i><span>Analytics</span></a>
   </li>
   <li class="nav-item{_nav_active(path, '/audit')}">
     <a class="nav-link" href="/audit"><i class="fas fa-fw fa-clipboard-list"></i><span>Audit log</span></a>

@@ -138,11 +138,22 @@ def test_cancel_and_interrupted(db, org, monkeypatch):
         tasks.cancel(db, t["task_id"], user=org["reader"])
         done = _wait(db, t["task_id"], org["reader"])
         assert done["status"] == "cancelled"
-        # A queued/running row left by a crash becomes "interrupted" at startup.
+        # A queued/running row left by a crash becomes "interrupted" at startup. Use a fresh row
+        # (no worker thread behind it) so the cancelled worker cannot race the assertion.
+        from central_brain.db.util import utc_now
+
+        now = utc_now()
+        payload = json.dumps({"project": "Acme", "created_by": int(org["reader"].id), "params": {}})
         with db.connect() as conn:
-            conn.execute("UPDATE runtime_jobs SET status = 'running' WHERE id = %s", (t["task_id"],))
+            crashed = int(db._insert_returning_id(
+                conn,
+                "INSERT INTO runtime_jobs (name, status, payload, result, error, created_at, updated_at) "
+                "VALUES (%s, 'running', %s::jsonb, '{}'::jsonb, '', %s, %s)",
+                (tasks.PREFIX + "slow_test", payload, now, now),
+            ))
+            conn.commit()
         assert tasks.mark_interrupted(db) >= 1
-        assert tasks.get(db, t["task_id"], user=org["reader"])["status"] == "interrupted"
+        assert tasks.get(db, crashed, user=org["reader"])["status"] == "interrupted"
     finally:
         tasks.KINDS.pop("slow_test", None)
 

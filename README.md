@@ -19,7 +19,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/version-4.0.0-7F77DD" alt="Version 4.0.0">
+  <img src="https://img.shields.io/badge/version-4.6.0-7F77DD" alt="Version 4.6.0">
   <img src="https://img.shields.io/badge/python-3.12-3776AB" alt="Python 3.12">
   <img src="https://img.shields.io/badge/postgres-16%20%2B%20pgvector-336791" alt="PostgreSQL 16 + pgvector">
   <img src="https://img.shields.io/badge/docker-compose-2496ED" alt="Docker Compose">
@@ -43,7 +43,7 @@
   </tr>
 </table>
 
-Version **4.0.0**. License: [MIT](LICENSE) (copyright (c) 2026 Mahtab). Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). See also [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
+Version **4.6.0**. License: [MIT](LICENSE) (copyright (c) 2026 Mahtab). Third-party notices: [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md). See also [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 ## Features
 
@@ -55,6 +55,12 @@ Version **4.0.0**. License: [MIT](LICENSE) (copyright (c) 2026 Mahtab). Third-pa
 - **Company Q&A and client records:** one question across every space you may read, with citations
 - **Code graph:** index a codebase on your own machine (structure only, no code bodies), then ask "where is X / what calls Y", with path lookup and a graph view
 - **People directory:** roles, teams, projects and who knows what
+- **Decision log:** first-class decisions with rationale, status, supersedes links and citations; `company_ask` cites accepted decisions
+- **Meeting ingest:** paste or upload notes and transcripts (txt, md, vtt, docx); decisions and action items become drafts a person confirms
+- **SOP playbooks:** versioned step-by-step procedures per space (draft, publish, retire), cited by `company_ask`
+- **In-app notifications:** drafts to review, stale code links, due action items and eval regressions (nothing is emailed or posted)
+- **Admin analytics:** question volume, "I don't know" rate, usage by space, person and day (aggregates only, no question text)
+- **Optional OIDC single sign-on** for the web UI: **off by default**, only enabled with explicit `CENTRALBRAIN_SSO_*` settings; API and MCP stay bearer-token
 - **Search quality tooling:** golden-question eval, weekly regression alert, abstention thresholds
 - **Docker-first:** one Compose project (app, Postgres 16 + pgvector, Redis, pgAdmin, backup); optional Ollama and Cloudflare Tunnel
 
@@ -168,6 +174,12 @@ Full docs live in **[docs/](docs/README.md)**:
 | [Operations](docs/operations.md) | Start, stop, backup, restore, reindex, rotate tokens, upgrade, tunnel |
 | [Code graph](docs/code-graph.md) | Index a codebase and query it |
 | [People directory](docs/people.md) | Roles, teams, expertise |
+| [Decision log](docs/decisions.md) | Decisions, status and citations |
+| [Meetings](docs/meetings.md) | Meeting notes ingest and extracted drafts |
+| [Playbooks](docs/playbooks.md) | Versioned SOPs per space |
+| [Notifications](docs/notifications.md) | In-app notification center |
+| [Analytics](docs/analytics.md) | Admin usage dashboard |
+| [Single sign-on](docs/sso.md) | Optional OIDC SSO (off by default) |
 | [Examples](docs/examples-acme.md) | Sample MCP and UI flows for a fictional project, "Acme" |
 | [Agent notes](AGENTS.md) | Guidance for AI coding agents using the MCP tools |
 | [Releasing](docs/releasing.md) | Versioning and image tags |

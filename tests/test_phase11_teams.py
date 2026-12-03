@@ -404,7 +404,7 @@ def test_migration_0004_downgrade_rules_and_rollback_stamp(monkeypatch):
     url = _scratch(dsn, name)
     try:
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
         cfg = migrate.alembic_config(url)
         # empty -> real downgrade works, and upgrade again
         command.downgrade(cfg, "0003_rbac_bootstrap")
@@ -426,7 +426,7 @@ def test_migration_0004_downgrade_rules_and_rollback_stamp(monkeypatch):
             assert conn.execute("SELECT count(*) FROM teams").fetchone()[0] == 1
         # re-upgrade is idempotent and keeps rows
         migrate.apply_migrations(url)
-        assert migrate.current_revision(url) == "0010_people"
+        assert migrate.current_revision(url) == "0014_notifications"
         with psycopg.connect(url) as conn:
             assert conn.execute("SELECT kind FROM projects WHERE name = 'Studio'").fetchone()[0] == "shared"
         with pytest.raises(RuntimeError, match="only additive"):
