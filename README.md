@@ -34,7 +34,7 @@
     </td>
     <td width="33%" valign="top">
       <b>For people and agents</b><br>
-      MCP over Streamable HTTP (<code>/mcp</code>) works with Cursor and any MCP client, alongside a Bootstrap 5 web UI and a JSON API. Multi-user, project-scoped, with RBAC.
+      MCP server over Streamable HTTP (<code>/mcp</code>) works with Cursor and any MCP client, alongside a Bootstrap 5 web UI and a JSON API. Multi-user, project-scoped, with RBAC.
     </td>
     <td width="33%" valign="top">
       <b>Cited, or "I don't know"</b><br>
@@ -47,7 +47,7 @@ Version **4.6.0**. License: [MIT](LICENSE) (copyright (c) 2026 Mahtab). Third-pa
 
 ## Features
 
-- **MCP** over Streamable HTTP (`/mcp`) plus a Bootstrap 5 web UI and a JSON API (multi-user, project-scoped)
+- **MCP server** over Streamable HTTP (`/mcp`) plus a Bootstrap 5 web UI and a JSON API (multi-user, project-scoped)
 - **PostgreSQL** with `tsvector` full-text search and **pgvector** hybrid search; local embeddings (fastembed), no cloud embedding APIs
 - **Drafts and review:** propose, analyze and ingest; a person confirms before durable writes. Learning tweaks are approve-gated
 - **Spaces, teams, bots and RBAC:** per-project isolation, role-based access, bot identities with rate limits
