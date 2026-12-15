@@ -119,7 +119,7 @@ The first start creates a **super_admin** and writes the admin token to `./data/
 
 1. Open http://127.0.0.1:8765/login and paste the token.
 2. Create users and projects in the UI.
-3. Point your MCP client at the endpoint:
+3. Point your MCP client at this MCP server (see also root [`mcp.json`](mcp.json)):
 
 ```json
 "centralbrain": {
